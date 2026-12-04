@@ -31,7 +31,7 @@ A final `--` ends option parsing, and a single operand after it can specify a bo
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
 The command checks that any named body file and each attachment are regular files before writing message headers.
 
-An address argument may contain a bare address or a display name followed by the address.
+Pass a bare address or a display name and address together as one argument, for example `--to 'Display Name user@example.com'`.
 The command trims leading and trailing whitespace from every address argument before parsing it.
 An empty result exits with status `1`, reports the option name on standard error, and leaves standard output empty.
 When the trimmed value contains whitespace, the final token is the address and surrounding whitespace is trimmed from the preceding display name.
@@ -47,8 +47,7 @@ Each additional recipient follows a comma, an LF, and four ASCII spaces, and the
 Each generated address header line is limited to 998 bytes excluding the line ending, including the indentation and any display name, angle brackets, or trailing comma on that line.
 A longer address header line causes the command to identify the option on standard error, leave standard output empty, and exit with status `1`.
 `MIME-Version` is set to `1.0`.
-Display names and subjects consisting entirely of ASCII letters and digits are emitted as supplied.
-Other display names and subjects are emitted as Base64 MIME encoded words labeled `UTF-8`.
+Display names and subjects are emitted as UTF-8 Base64 MIME encoded words if they contain anything other than ASCII letters and digits.
 Each encoded word independently represents at most 45 bytes of well-formed UTF-8 and contains only complete Unicode scalar values, including noncharacters.
 Each encoded word occupies its own continuation line beginning with four ASCII spaces, for at most 76 characters including indentation.
 For an encoded display name, the associated angle-bracketed address appears on its own continuation line after the last encoded word.
