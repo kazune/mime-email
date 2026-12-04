@@ -84,8 +84,9 @@ An I/O or utility failure during message generation can leave partial output on 
 The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.
 `iconv` with conversion support between UTF-8 and UTF-16BE validates encoded subjects and display names and non-ASCII attachment basenames.
 The optional `file` utility supplies attachment MIME types.
+The CLI test suite passes on arm64 macOS with system Bash 3.2.57 and with Homebrew Bash 5.3.20.
 
 ## Needs confirmation
 
-- **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
+- **Runtime compatibility.** Linux support and the supported utility implementations outside the verified macOS configurations require confirmation.
 - **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.

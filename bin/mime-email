@@ -383,14 +383,18 @@ print_attachment_parameter() {
 		fi
 	fi
 
-	local offset byte token
+	local offset byte octet token
 	local part=''
 	local -a parts=()
 	for ((offset = 0; offset < ${#name}; offset++)); do
 		byte="${name:offset:1}"
 		case "$byte" in
 			[a-zA-Z0-9._-]) token="$byte" ;;
-			*) printf -v token '%%%02X' "'$byte" ;;
+			*)
+				printf -v octet '%d' "'$byte"
+				# Bash 3.2 can interpret bytes above 127 as negative.
+				printf -v token '%%%02X' "$((octet & 255))"
+				;;
 		esac
 		if (( ${#part} + ${#token} > 48 )); then
 			parts+=("$part")
