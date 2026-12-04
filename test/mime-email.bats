@@ -381,6 +381,59 @@ EOF
     [ "${lines[8]}" = "$body" ]
 }
 
+@test "counts the Subject prefix toward its inline limit and applies the display name limit separately" {
+    printf -v short_name '%0256d' 0
+    printf -v short_subject '%0247d' 0
+    long_name="${short_name}1"
+    long_subject="${short_subject}1"
+    run "$mime_email" --from "$short_name sender@example.com" "${recipient[@]}" \
+        --subject "$short_subject" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = "    $short_name <sender@example.com>" ]
+    [ "${lines[4]}" = "Subject: $short_subject" ]
+    [ "${#lines[4]}" -eq 256 ]
+
+    run "$mime_email" --from "$long_name sender@example.com" "${recipient[@]}" \
+        --subject "$long_subject" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = 'From:' ]
+    [ "${lines[7]}" = '    <sender@example.com>' ]
+    [ "${lines[10]}" = 'Subject:' ]
+    decoded_name="$(
+        for word in "${lines[@]:1:6}"; do
+            payload="${word#*B?}"
+            printf '%s' "${payload%\?=}" | base64 -d
+        done
+    )"
+    decoded_subject="$(
+        for word in "${lines[@]:11:6}"; do
+            payload="${word#*B?}"
+            printf '%s' "${payload%\?=}" | base64 -d
+        done
+    )"
+    [ "$decoded_name" = "$long_name" ]
+    [ "$decoded_subject" = "$long_subject" ]
+}
+
+@test "counts the header prefix and UTF-8 bytes toward the Date line limit" {
+    printf -v prefix '%0989d' 0
+    date_value="${prefix}あ"
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --date "$date_value" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[4]}" = "Date: $date_value" ]
+
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" --date "${date_value}x" \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    [[ "$(cat stderr.txt)" == *': --date header line exceeds 998 bytes.' ]]
+}
+
 @test "rejects CR and LF in attachment basenames before writing output" {
     for filename in $'report.txt\n' $'report\r.txt'; do
         printf 'attachment\n' > "$filename"

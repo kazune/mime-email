@@ -78,10 +78,11 @@ Format a display name or subject for a mail header.
 
 - `$1`: The text to format.
 - `$2`: The option name for diagnostics.
+- `$3`: The maximum byte length for unencoded text.
 
 #### Stdout
 
-ASCII alphanumeric text as supplied, or UTF-8 Base64 encoded words on continuation lines.
+ASCII alphanumeric text within the byte limit, or UTF-8 Base64 encoded words on continuation lines.
 
 #### Return
 

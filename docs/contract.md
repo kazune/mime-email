@@ -47,7 +47,11 @@ Each additional recipient follows a comma, an LF, and four ASCII spaces, and the
 Each generated address header line is limited to 998 bytes excluding the line ending, including the indentation and any display name, angle brackets, or trailing comma on that line.
 A longer address header line causes the command to identify the option on standard error, leave standard output empty, and exit with status `1`.
 `MIME-Version` is set to `1.0`.
-Display names and subjects are emitted as UTF-8 Base64 MIME encoded words if they contain anything other than ASCII letters and digits.
+An ASCII alphanumeric display name is emitted as supplied if it is at most 256 bytes long.
+An ASCII alphanumeric subject is emitted as supplied if the entire line is at most 256 bytes, including the nine-byte `Subject: ` prefix and excluding the line ending.
+Longer values and values containing other characters are emitted as UTF-8 Base64 MIME encoded words.
+The `Date` header is limited to 998 bytes including the `Date: ` prefix and excluding the line ending.
+A longer date header causes the command to report `--date` on standard error, leave standard output empty, and exit with status `1`.
 Each encoded word independently represents at most 45 bytes of well-formed UTF-8 and contains only complete Unicode scalar values, including noncharacters.
 Each encoded word occupies its own continuation line beginning with four ASCII spaces, for at most 76 characters including indentation.
 For an encoded display name, the associated angle-bracketed address appears on its own continuation line after the last encoded word.

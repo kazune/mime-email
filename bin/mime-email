@@ -90,12 +90,13 @@ valid_utf8() {
 ##
 ## @param $1 The text to format.
 ## @param $2 The option name for diagnostics.
-## @stdout ASCII alphanumeric text as supplied, or UTF-8 Base64 encoded words on continuation lines.
+## @param $3 The maximum byte length for unencoded text.
+## @stdout ASCII alphanumeric text within the byte limit, or UTF-8 Base64 encoded words on continuation lines.
 ## @return 1 The input is malformed UTF-8 or the encoder failed.
 encode_str() {
 	local LC_ALL=C
 	local str="$1"
-	if [[ "$str" =~ ^[0-9a-zA-Z]*$ ]]; then
+	if [[ "${#str}" -le "$3" && "$str" =~ ^[0-9a-zA-Z]*$ ]]; then
 		printf '%s\n' "$str"
 		return 0
 	fi
@@ -163,7 +164,7 @@ encode_addr() {
 		printf '%s\n' "$addr"
 		return 0
 	fi
-	disp="$(encode_str "$disp" "$2")" || return 1
+	disp="$(encode_str "$disp" "$2" 256)" || return 1
 	if [[ "$disp" == $'\n'* ]]; then
 		printf '%s\n    <%s>\n' "$disp" "$addr"
 	else
@@ -214,7 +215,8 @@ while [[ "$#" -gt 0 ]]; do
 			shift 2
 			;;
 		--subject)
-			SUBJECT="$(encode_str "$2" "$1")" || exit 1
+			# The Subject prefix and its space take nine of the 256 bytes.
+			SUBJECT="$(encode_str "$2" "$1" 247)" || exit 1
 			SUBJECT_SET=1
 			shift 2
 			;;
@@ -461,6 +463,12 @@ format_address_header() {
 	done
 }
 
+DATE_HEADER="Date: $DATE_STR"
+if ! (LC_ALL=C; (( ${#DATE_HEADER} <= 998 ))); then
+	printf 'Error(%s)[%s]: --date header line exceeds 998 bytes.\n' "$LINENO" "$cmdname" >&2
+	exit 1
+fi
+
 FROM_HEADER="$(format_address_header From --from "$FROM")" || exit 1
 ADDRESS_HEADERS=("$FROM_HEADER")
 if [[ "${#TO_LIST[@]}" -gt 0 ]]; then
@@ -502,7 +510,7 @@ if [[ "$SUBJECT_SET" -eq 1 ]]; then
 	fi
 fi
 
-echo "Date: $DATE_STR"
+printf '%s\n' "$DATE_HEADER"
 echo "MIME-Version: 1.0"
 
 # ------------------------------
