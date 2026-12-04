@@ -77,14 +77,44 @@ ATTACH_FILES=()
 ## Format a display name or subject for a mail header.
 ##
 ## @param $1 The text to format.
-## @stdout ASCII alphanumeric text as supplied, or Base64 MIME encoded words labeled UTF-8.
+## @param $2 The option name for diagnostics.
+## @stdout ASCII alphanumeric text as supplied, or UTF-8 Base64 encoded words on continuation lines.
+## @return 1 The input is malformed UTF-8 or the encoder failed.
 encode_str() {
+	local LC_ALL=C
 	local str="$1"
 	if [[ "$str" =~ ^[0-9a-zA-Z]*$ ]]; then
 		printf '%s\n' "$str"
 		return 0
 	fi
-	printf '%s' "$str" | base64 | tr -d '\r\n' | fold -w 76 | sed 's/^/ =?UTF-8?B?/; s/$/?=/'
+	# Converting to UTF-16BE also rejects out-of-range code points that
+	# some iconv implementations accept in a UTF-8 to UTF-8 conversion.
+	if ! printf '%s' "$str" | iconv -f UTF-8 -t UTF-16BE >/dev/null 2>&1; then
+		printf 'Error(%s)[%s]: cannot encode %s as UTF-8.\n' "$LINENO" "$cmdname" "$2" >&2
+		return 1
+	fi
+
+	local offset=0
+	local length="${#str}"
+	local end
+	local encoded
+	while (( offset < length )); do
+		end=$((offset + 45))
+		if (( end > length )); then
+			end="$length"
+		fi
+		# Move the cut to the start of the next complete character.
+		while [[ "${str:end:1}" == [$'\x80'-$'\xbf'] ]]; do
+			end=$((end - 1))
+		done
+		if ! encoded="$(printf '%s' "${str:offset:end-offset}" | base64 | tr -d '\r\n')"; then
+			printf 'Error(%s)[%s]: cannot encode %s as UTF-8.\n' "$LINENO" "$cmdname" "$2" >&2
+			return 1
+		fi
+		printf '\n    =?UTF-8?B?%s?=' "$encoded"
+		offset="$end"
+	done
+	printf '\n'
 }
 
 ## Format an address with an optional display name.
@@ -94,8 +124,8 @@ encode_str() {
 ## @param $1 A bare address or a display name followed by an address.
 ## @param $2 The option name for diagnostics.
 ## @stdout The formatted address.
-## @stderr A diagnostic naming the option if its value is empty after trimming.
-## @return 1 The value is empty after trimming.
+## @stderr A diagnostic naming the option if validation or encoding fails.
+## @return 1 The value is empty after trimming or the display name could not be encoded.
 encode_addr() {
 	local str="$1"
 	str="${str#"${str%%[![:space:]]*}"}"
@@ -106,21 +136,29 @@ encode_addr() {
 	fi
 	local disp
 	local addr
-	if [[ "$str" =~ ^(.*)[[:space:]]+([^[:space:]]+)$ ]]; then
-		disp="${BASH_REMATCH[1]}"
-		addr="${BASH_REMATCH[2]}"
-	else
-		printf '%s\n' "$str"
-		return 0
+	local address_pattern='^(.*)[[:space:]]+([^[:space:]]+)$'
+	if ! [[ "$str" =~ $address_pattern ]]; then
+		# A multibyte locale may skip a malformed display name entirely.
+		local LC_ALL=C
+		if ! [[ "$str" =~ $address_pattern ]]; then
+			printf '%s\n' "$str"
+			return 0
+		fi
 	fi
+	disp="${BASH_REMATCH[1]}"
+	addr="${BASH_REMATCH[2]}"
 	disp="${disp#"${disp%%[![:space:]]*}"}"
 	disp="${disp%"${disp##*[![:space:]]}"}"
 	if [[ -z "$disp" ]]; then
 		printf '%s\n' "$addr"
 		return 0
 	fi
-	disp="$(encode_str "$disp")"
-	printf '%s <%s>\n' "$disp" "$addr"
+	disp="$(encode_str "$disp" "$2")" || return 1
+	if [[ "$disp" == $'\n'* ]]; then
+		printf '%s\n    <%s>\n' "$disp" "$addr"
+	else
+		printf '%s <%s>\n' "$disp" "$addr"
+	fi
 }
 
 
@@ -166,7 +204,7 @@ while [[ "$#" -gt 0 ]]; do
 			shift 2
 			;;
 		--subject)
-			SUBJECT="$(encode_str "$2")"
+			SUBJECT="$(encode_str "$2" "$1")" || exit 1
 			SUBJECT_SET=1
 			shift 2
 			;;
@@ -305,20 +343,26 @@ generate_boundary() {
 HAS_ATTACH=0
 [[ "${#ATTACH_FILES[@]}" -gt 0 ]] && HAS_ATTACH=1
 
-## Write a recipient header with a continuation line for each additional address.
+## Write a header with its formatted value and optional additional addresses.
 ##
 ## @param $1 The header name.
-## @param $2 The first formatted address, followed by any additional formatted addresses as separate arguments.
-## @stdout The header with addresses separated by a comma, LF, and four spaces.
-print_recipients() {
+## @param $2 The formatted value, followed by any additional formatted addresses as separate arguments.
+## @stdout The header with encoded words on continuation lines and addresses separated by a comma, LF, and four spaces.
+print_header() {
 	local header="$1"
 	local first="$2"
 	shift 2
 
-	printf '%s: %s' "$header" "$first"
-	if [[ "$#" -gt 0 ]]; then
-		printf ',\n    %s' "$@"
+	printf '%s:' "$header"
+	if [[ "$first" == $'\n'* ]]; then
+		printf '%s' "$first"
+	elif [[ -n "$first" ]]; then
+		printf ' %s' "$first"
 	fi
+	local address
+	for address in "$@"; do
+		printf ',\n    %s' "${address#$'\n    '}"
+	done
 	printf '\n'
 }
 
@@ -338,26 +382,22 @@ print_recipients() {
 # header
 # ------------------------------
 
-echo "From: $FROM"
+print_header From "$FROM"
 
 if [[ "${#TO_LIST[@]}" -gt 0 ]]; then
-	print_recipients To "${TO_LIST[@]}"
+	print_header To "${TO_LIST[@]}"
 fi
 
 if [[ "${#CC_LIST[@]}" -gt 0 ]]; then
-	print_recipients Cc "${CC_LIST[@]}"
+	print_header Cc "${CC_LIST[@]}"
 fi
 
 if [[ "${#BCC_LIST[@]}" -gt 0 ]]; then
-	print_recipients Bcc "${BCC_LIST[@]}"
+	print_header Bcc "${BCC_LIST[@]}"
 fi
 
 if [[ "$SUBJECT_SET" -eq 1 ]]; then
-	if [[ -n "$SUBJECT" ]]; then
-		echo "Subject: $SUBJECT"
-	else
-		echo "Subject:"
-	fi
+	print_header Subject "$SUBJECT"
 fi
 
 echo "Date: $DATE_STR"

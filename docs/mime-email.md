@@ -33,7 +33,7 @@ Validation and runtime diagnostics.
 | [`cat_body_file`](#shdox-function-4) | Copy the message body from the selected input. |
 | [`get_mime_type`](#shdox-function-5) | Determine the MIME type of an attachment. |
 | [`generate_boundary`](#shdox-function-6) | Generate a delimiter value for the multipart message. |
-| [`print_recipients`](#shdox-function-7) | Write a recipient header with a continuation line for each additional address. |
+| [`print_header`](#shdox-function-7) | Write a header with its formatted value and optional additional addresses. |
 
 ## Function Details
 
@@ -60,10 +60,15 @@ Format a display name or subject for a mail header.
 #### Param
 
 - `$1`: The text to format.
+- `$2`: The option name for diagnostics.
 
 #### Stdout
 
-ASCII alphanumeric text as supplied, or Base64 MIME encoded words labeled UTF-8.
+ASCII alphanumeric text as supplied, or UTF-8 Base64 encoded words on continuation lines.
+
+#### Return
+
+- `1`: The input is malformed UTF-8 or the encoder failed.
 
 <a id="shdox-function-3"></a>
 
@@ -86,11 +91,11 @@ The formatted address.
 
 #### Stderr
 
-A diagnostic naming the option if its value is empty after trimming.
+A diagnostic naming the option if validation or encoding fails.
 
 #### Return
 
-- `1`: The value is empty after trimming.
+- `1`: The value is empty after trimming or the display name could not be encoded.
 
 <a id="shdox-function-4"></a>
 
@@ -140,15 +145,15 @@ A boundary derived from the Unix timestamp, process ID, and Bash random value.
 
 <a id="shdox-function-7"></a>
 
-### `print_recipients`
+### `print_header`
 
-Write a recipient header with a continuation line for each additional address.
+Write a header with its formatted value and optional additional addresses.
 
 #### Param
 
 - `$1`: The header name.
-- `$2`: The first formatted address, followed by any additional formatted addresses as separate arguments.
+- `$2`: The formatted value, followed by any additional formatted addresses as separate arguments.
 
 #### Stdout
 
-The header with addresses separated by a comma, LF, and four spaces.
+The header with encoded words on continuation lines and addresses separated by a comma, LF, and four spaces.

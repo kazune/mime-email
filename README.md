@@ -91,8 +91,9 @@ This script relies on the following external commands:
 - `date`
 - `file`
 - `fold`
-- `sed`
 - `tr`
+
+Encoding a subject or display name requires `iconv` with UTF-8 to UTF-16BE conversion support.
 
 ## Development
 

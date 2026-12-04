@@ -27,13 +27,16 @@ Hello" ]
         --subject 'Hello world' 'body file.txt'
 
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = 'From:  =?UTF-8?B?VGVzdCBVc2Vy?= <sender@example.com>' ]
-    [ "${lines[1]}" = 'To: recipient@example.com,' ]
-    [ "${lines[2]}" = '    second@example.com' ]
-    [ "${lines[3]}" = 'Cc: copy@example.com' ]
-    [ "${lines[4]}" = 'Bcc: blind@example.com' ]
-    [ "${lines[5]}" = 'Subject:  =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
-    [ "${lines[10]}" = 'File body' ]
+    [ "${lines[0]}" = 'From:' ]
+    [ "${lines[1]}" = '    =?UTF-8?B?VGVzdCBVc2Vy?=' ]
+    [ "${lines[2]}" = '    <sender@example.com>' ]
+    [ "${lines[3]}" = 'To: recipient@example.com,' ]
+    [ "${lines[4]}" = '    second@example.com' ]
+    [ "${lines[5]}" = 'Cc: copy@example.com' ]
+    [ "${lines[6]}" = 'Bcc: blind@example.com' ]
+    [ "${lines[7]}" = 'Subject:' ]
+    [ "${lines[8]}" = '    =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
+    [ "${lines[13]}" = 'File body' ]
 }
 
 @test "folds each recipient header between addresses in argument order" {
@@ -146,7 +149,64 @@ Hello" ]
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject --to < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[2]}" = 'Subject:  =?UTF-8?B?LS10bw==?=' ]
+    [ "${lines[2]}" = 'Subject:' ]
+    [ "${lines[3]}" = '    =?UTF-8?B?LS10bw==?=' ]
+}
+
+@test "folds encoded recipient names and puts commas on address lines" {
+    run "$mime_email" "${sender[@]}" --to 'First Name first@example.com' \
+        --to 'Second Name second@example.com' < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = 'To:' ]
+    [ "${lines[2]}" = '    =?UTF-8?B?Rmlyc3QgTmFtZQ==?=' ]
+    [ "${lines[3]}" = '    <first@example.com>,' ]
+    [ "${lines[4]}" = '    =?UTF-8?B?U2Vjb25kIE5hbWU=?=' ]
+    [ "${lines[5]}" = '    <second@example.com>' ]
+}
+
+@test "round-trips UTF-8 including a noncharacter at a split boundary" {
+    prefix='12345678901234567890123456789012345678901234'
+    for character in 'あ' '😀' $'\xef\xbf\xbf'; do
+        case "$character" in
+            'あ') expected_word='    =?UTF-8?B?44GC?=' ;;
+            '😀') expected_word='    =?UTF-8?B?8J+YgA==?=' ;;
+            $'\xef\xbf\xbf') expected_word='    =?UTF-8?B?77+/?=' ;;
+        esac
+        subject="$prefix$character"
+        run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject "$subject" < /dev/null
+
+        [ "$status" -eq 0 ]
+        [ "${lines[2]}" = 'Subject:' ]
+        [ "${lines[3]}" = '    =?UTF-8?B?MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ=?=' ]
+        [ "${lines[4]}" = "$expected_word" ]
+        [ "${#lines[3]}" -eq 76 ]
+        decoded="$(
+            for word in "${lines[3]}" "${lines[4]}"; do
+                payload="${word#*B?}"
+                printf '%s' "${payload%\?=}" | base64 -d
+            done
+        )"
+        [ "$decoded" = "$subject" ]
+    done
+}
+
+@test "rejects malformed UTF-8 before producing a message" {
+    for invalid in $'\xc0\x80' $'\xed\xa0\x80' $'\xf4\x90\x80\x80' $'\xe3\x81'; do
+        for option in --subject --from --to --cc --bcc; do
+            value="$invalid"
+            if [[ "$option" != --subject ]]; then
+                value+=" test@example.com"
+            fi
+            exit_status=0
+            "$mime_email" "${sender[@]}" "${recipient[@]}" "$option" "$value" \
+                < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+            [ "$exit_status" -eq 1 ]
+            [ ! -s stdout.txt ]
+            [[ "$(cat stderr.txt)" == *": cannot encode $option as UTF-8." ]]
+        done
+    done
 }
 
 @test "writes an empty Subject header when explicitly requested" {

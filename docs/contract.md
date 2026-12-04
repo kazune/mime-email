@@ -42,11 +42,15 @@ The command treats address and date values as text and performs no syntax valida
 
 Headers appear in the order `From`, `To`, `Cc`, `Bcc`, `Subject`, `Date`, and `MIME-Version`, with recipient headers included for the corresponding supplied options.
 The `Subject` header is omitted when `--subject` is absent.
-For each recipient header, the first address follows the header name and each subsequent address is preceded by a comma, an LF, and four ASCII spaces.
+The first recipient follows the header name on the same line when its display name needs no encoding, and each subsequent recipient is preceded by a comma, an LF, and four ASCII spaces.
 The last address has no trailing comma.
 `MIME-Version` is set to `1.0`.
 Display names and subjects consisting entirely of ASCII letters and digits are emitted as supplied.
 Other display names and subjects are emitted as Base64 MIME encoded words labeled `UTF-8`.
+Each encoded word independently represents at most 45 bytes of well-formed UTF-8 and contains only complete Unicode scalar values, including noncharacters.
+Each encoded word occupies its own continuation line beginning with four ASCII spaces, for at most 76 characters including indentation.
+For an encoded display name, the associated angle-bracketed address appears on its own continuation line after the last encoded word.
+Malformed UTF-8 in text that requires encoding exits with status `1`, names the option on standard error, and leaves standard output empty.
 Generated lines use LF, and body bytes retain their input line endings.
 An empty body is accepted.
 
@@ -71,11 +75,12 @@ An I/O or utility failure during message generation can leave partial output on 
 
 ## Runtime
 
-The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, `sed`, and `tr`.
+The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.
+Encoding a subject or display name uses `iconv` with UTF-8 to UTF-16BE conversion support to validate the input.
 The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Header text and filenames.** The supported handling of long encoded words and filenames containing quotes or non-ASCII characters requires confirmation.
+- **Attachment filenames.** The supported handling of filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
 - **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.
