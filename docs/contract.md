@@ -24,6 +24,8 @@ If there is no next argument, the command reports the option name on standard er
 `--date` and `--attach` use nonempty values as supplied, including any whitespace.
 If `--from`, `--subject`, or `--date` is specified more than once, the last value sets the corresponding header.
 Each occurrence is validated in argument order, and a later valid value cannot override an earlier validation error.
+`--from`, `--to`, `--cc`, `--bcc`, `--subject`, and `--date` reject CR and LF anywhere in the argument, including before address whitespace is trimmed.
+This validation reports the option name on standard error, leaves standard output empty, and exits with status `1`.
 The command accepts at most one body operand.
 A final `--` ends option parsing, and a single operand after it can specify a body path beginning with a hyphen.
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
@@ -54,6 +56,8 @@ The generated boundary delimits the body and attachment parts and appears in the
 Consumers should read the boundary value from the top-level `Content-Type` header.
 
 Each attachment uses the basename of its path for the `name` and `filename` parameters and has disposition `attachment`.
+If that basename contains CR or LF, the command reports `--attach` on standard error, leaves standard output empty, and exits with status `1`.
+This check applies only to the basename, so directories in the attachment path may contain CR or LF.
 The attachment MIME type comes from `file --mime-type`, with `application/octet-stream` used when the `file` command is unavailable.
 Attachment content is Base64-encoded and folded at 76 characters per line.
 
@@ -72,6 +76,6 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Header text and filenames.** The supported handling of embedded line breaks, long encoded words, and filenames containing quotes or non-ASCII characters requires confirmation.
+- **Header text and filenames.** The supported handling of long encoded words and filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
 - **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.

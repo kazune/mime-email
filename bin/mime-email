@@ -141,6 +141,14 @@ while [[ "$#" -gt 0 ]]; do
 			;;
 	esac
 	case "$1" in
+		--from|--to|--cc|--bcc|--subject|--date)
+			if [[ "$2" == *[$'\r\n']* ]]; then
+				printf 'Error(%s)[%s]: %s value contains CR or LF.\n' "$LINENO" "$cmdname" "$1" >&2
+				exit 1
+			fi
+			;;
+	esac
+	case "$1" in
 		--from)
 			FROM="$(encode_addr "$2" "$1")" || exit 1
 			shift 2
@@ -265,6 +273,10 @@ if [[ "${#ATTACH_FILES[@]}" -gt 0 ]]; then
 	for f in "${ATTACH_FILES[@]}"; do
 		if [[ ! -f "$f" ]]; then
 			echo "Error($LINENO)[$cmdname]: attachment file not found: $f" >&2
+			exit 1
+		fi
+		if [[ "${f##*/}" == *[$'\r\n']* ]]; then
+			printf 'Error(%s)[%s]: --attach filename contains CR or LF.\n' "$LINENO" "$cmdname" >&2
 			exit 1
 		fi
 	done

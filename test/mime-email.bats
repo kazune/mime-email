@@ -203,3 +203,50 @@ Hello" ]
     [ "$status" -eq 1 ]
     [[ "$output" == *'attachment file not found: missing.txt' ]]
 }
+
+@test "rejects CR and LF in header option values before writing output" {
+    for option in --from --to --cc --bcc --subject --date; do
+        for value in $'hoge\n' $'ho\rge'; do
+            exit_status=0
+            "$mime_email" "${sender[@]}" "${recipient[@]}" "$option" "$value" \
+                < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+            [ "$exit_status" -eq 1 ]
+            [ ! -s stdout.txt ]
+            [[ "$(cat stderr.txt)" == *": $option value contains CR or LF." ]]
+        done
+    done
+}
+
+@test "accepts a value whose trailing newline was removed by command substitution" {
+    addr="$(printf 'hoge\n')"
+    run "$mime_email" "${sender[@]}" --to "$addr" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = 'To: hoge' ]
+}
+
+@test "rejects CR and LF in attachment basenames before writing output" {
+    for filename in $'report.txt\n' $'report\r.txt'; do
+        printf 'attachment\n' > "$filename"
+        exit_status=0
+        "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" \
+            < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *': --attach filename contains CR or LF.' ]]
+    done
+}
+
+@test "accepts line breaks in attachment parent directories" {
+    directory=$'reports\r\narchive'
+    mkdir -- "$directory"
+    printf 'hello\n' > "$directory/report.txt"
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" \
+        --attach "$directory/report.txt" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'filename="report.txt"'* ]]
+    [[ "$output" == *'aGVsbG8K'* ]]
+}
