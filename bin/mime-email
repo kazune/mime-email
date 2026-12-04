@@ -69,6 +69,7 @@ TO_LIST=()
 CC_LIST=()
 BCC_LIST=()
 SUBJECT=""
+SUBJECT_SET=0
 BODY_FILE=""
 DATE_STR="$(date -R)"
 ATTACH_FILES=()
@@ -133,6 +134,10 @@ while [[ "$#" -gt 0 ]]; do
 				printf 'Error(%s)[%s]: %s requires a value.\n' "$LINENO" "$cmdname" "$1" >&2
 				exit 1
 			fi
+			if [[ ( "$1" == --date || "$1" == --attach ) && -z "$2" ]]; then
+				printf 'Error(%s)[%s]: %s requires a non-empty value.\n' "$LINENO" "$cmdname" "$1" >&2
+				exit 1
+			fi
 			;;
 	esac
 	case "$1" in
@@ -154,6 +159,7 @@ while [[ "$#" -gt 0 ]]; do
 			;;
 		--subject)
 			SUBJECT="$(encode_str "$2")"
+			SUBJECT_SET=1
 			shift 2
 			;;
 		--date)
@@ -334,7 +340,13 @@ if [[ "${#BCC_LIST[@]}" -gt 0 ]]; then
 	print_recipients Bcc "${BCC_LIST[@]}"
 fi
 
-[[ -n "$SUBJECT" ]] && echo "Subject: $SUBJECT"
+if [[ "$SUBJECT_SET" -eq 1 ]]; then
+	if [[ -n "$SUBJECT" ]]; then
+		echo "Subject: $SUBJECT"
+	else
+		echo "Subject:"
+	fi
+fi
 
 echo "Date: $DATE_STR"
 echo "MIME-Version: 1.0"

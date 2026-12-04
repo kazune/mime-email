@@ -149,12 +149,25 @@ Hello" ]
     [ "${lines[2]}" = 'Subject:  =?UTF-8?B?LS10bw==?=' ]
 }
 
-@test "distinguishes an explicit empty subject from a missing value" {
+@test "writes an empty Subject header when explicitly requested" {
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject '' \
         --date "$mail_date" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[2]}" = "Date: $mail_date" ]
+    [ "${lines[2]}" = 'Subject:' ]
+    [ "${lines[3]}" = "Date: $mail_date" ]
+}
+
+@test "rejects explicit empty date and attachment values" {
+    for option in --date --attach; do
+        exit_status=0
+        "$mime_email" "${sender[@]}" "${recipient[@]}" "$option" '' \
+            < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *": $option requires a non-empty value." ]]
+    done
 }
 
 @test "rejects a missing body file" {

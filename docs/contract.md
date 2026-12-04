@@ -12,7 +12,7 @@ mime-email [OPTION]... [FILE]
 | --- | --- |
 | `--from ADDR` | Sets the `From` header and is required. |
 | `--to ADDR`, `--cc ADDR`, `--bcc ADDR` | Add recipients to the corresponding header in argument order. At least one recipient option is required, and each option may be repeated. |
-| `--subject TEXT` | Sets the subject. An empty subject omits the `Subject` header. |
+| `--subject TEXT` | Writes a `Subject` header, including an empty `Subject:` line when the value is empty. |
 | `--date STRING` | Supplies the `Date` header value verbatim. The default comes from `date -R`. |
 | `--attach FILE` | Adds an attachment. This option may be repeated, and attachments appear in argument order. |
 | `FILE` | Supplies the body from a file. An omitted operand or the operand `-` reads the body from standard input. |
@@ -20,6 +20,8 @@ mime-email [OPTION]... [FILE]
 Each option takes its value as a separate argument.
 The next argument is consumed as the value, even if it starts with a hyphen or is an explicit empty string.
 If there is no next argument, the command reports the option name on standard error, writes nothing to standard output, and exits with status `1`.
+`--date` and `--attach` reject an explicit empty string with the same exit status and output streams, and the diagnostic identifies the option whose value is empty.
+`--date` and `--attach` use nonempty values as supplied, including any whitespace.
 The command accepts at most one body operand.
 A final `--` ends option parsing, and a single operand after it can specify a body path beginning with a hyphen.
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
@@ -35,6 +37,7 @@ The command treats address and date values as text and performs no syntax valida
 ## Message output
 
 Headers appear in the order `From`, `To`, `Cc`, `Bcc`, `Subject`, `Date`, and `MIME-Version`, with recipient headers included for the corresponding supplied options.
+The `Subject` header is omitted when `--subject` is absent.
 For each recipient header, the first address follows the header name and each subsequent address is preceded by a comma, an LF, and four ASCII spaces.
 The last address has no trailing comma.
 `MIME-Version` is set to `1.0`.
@@ -67,9 +70,6 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Explicit empty option values.** Confirm the acceptance policy for each of `--from`, `--to`, `--cc`, `--bcc`, `--subject`, `--date`, and `--attach`.
-  Address options reject empty values under the address validation rule.
-  An empty subject omits the subject header, an empty date supplies an empty header value, and an empty attachment path fails file validation.
 - **Repeated single-value options.** The implementation uses the last value for `--from`, `--subject`, and `--date`.
 - **Header text and filenames.** The supported handling of embedded line breaks, long encoded words, and filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
