@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+## Construct a MIME email message from command-line options and an optional body file.
+##
+## See [the CLI contract](contract.md) for options and message formatting.
+##
+## @stdin Body text when the body operand is omitted or is `-`.
+## @stdout The MIME message, or usage text for argument errors that invoke usage.
+## @stderr Validation and runtime diagnostics.
+## @exit 0 The message was written successfully.
+## @exit 1 An argument or input file failed validation.
 VERSION="Mon Dec 22 12:20:27 JST 2025"
 WRITER="Kazune Iga"
 set -euo pipefail
@@ -6,6 +15,10 @@ trap 'echo "Error($LINENO)[$(basename "$0")]: ${PIPESTATUS[@]}" 1>&2' ERR
 
 cmdname="$(basename "$0")"
 
+## Print command usage and exit.
+##
+## @stdout Usage text for the command.
+## @exit 1 Argument parsing failed.
 usage() {
 	cat <<EOF
 Usage: $cmdname [OPTIONS] [<file>]
@@ -60,33 +73,10 @@ BODY_FILE=""
 DATE_STR="$(date -R)"
 ATTACH_FILES=()
 
-# ------------------------------
-# encode_str — produce a MIME encoded-word for a display name.
-#
-# Usage:
-#   encode_str STRING
-#
-# Description:
-#   Outputs STRING as-is when it consists solely of ASCII alphanumeric
-#   characters.  For any other input, STRING is encoded as UTF-8, then
-#   Base64-encoded, and finally emitted in the MIME encoded-word form:
-#
-#       =?UTF-8?B?BASE64-ENCODED-STRING?=
-#
-#   This format is suitable for use in RFC 2047–compliant header fields such
-#   as display names in email addresses.
-#
-# Behavior:
-#   • Alphanumeric strings are not encoded.
-#   • Non-alphanumeric characters—including spaces and non-ASCII—trigger
-#     UTF-8 Base64 encoding.
-#   • The Base64 output is stripped of newlines before constructing the
-#     encoded-word.
-#
-# Arguments:
-#   $1 — The string to encode.
-# ------------------------------
-
+## Format a display name or subject for a mail header.
+##
+## @param $1 The text to format.
+## @stdout ASCII alphanumeric text as supplied, or Base64 MIME encoded words labeled UTF-8.
 encode_str() {
 	local str="$1"
 	if [[ "$str" =~ ^[0-9a-zA-Z]*$ ]]; then
@@ -96,36 +86,12 @@ encode_str() {
 	printf '%s' "$str" | base64 | tr -d '\r\n' | fold -w 76 | sed 's/^/ =?UTF-8?B?/; s/$/?=/'
 }
 
-# ------------------------------
-# encode_addr — parse and format an address string.
-#
-# Usage:
-#   encode_addr STRING
-#
-# Description:
-#   Interprets STRING as a sequence of words where the final whitespace‐separated
-#   field is an address and all preceding text constitutes a display name.
-#   The display name, when present, has leading and trailing whitespace removed
-#   and is then passed to ‘encode_str’.  The function prints either the raw
-#   address or the formatted output:
-#
-#       ENCODED-DISPLAY-NAME <ADDRESS>
-#
-#   If STRING contains no whitespace, it is treated as an address and printed
-#   verbatim.
-#
-# Behavior:
-#   • If STRING is empty, no output is produced.
-#   • The rightmost non-blank field is taken as the address.
-#   • Display-name trimming removes only leading and trailing whitespace.
-#   • When the display name is empty, the address alone is printed.
-#
-# Requirements:
-#   The function ‘encode_str’ must be available and produce an encoded
-#   representation of a display name suitable for insertion into the output
-#   format shown above.
-# ------------------------------
-
+## Format an address with an optional display name.
+##
+## When whitespace precedes the final token, use that token as the address and trim surrounding whitespace from the display name.
+##
+## @param $1 A bare address or a display name followed by an address.
+## @stdout The formatted address, with no output for an empty argument.
 encode_addr() {
 	local str="$1"
 	[[ -z "$str" ]] && return 0
@@ -247,9 +213,12 @@ if [[ ! -z "$BODY_FILE" ]] && [[ ! "$BODY_FILE" == "-" ]]; then
 	fi
 fi
 
-# ------------------------------
-# read body func
-# ------------------------------
+## Copy the message body from the selected input.
+##
+## @param $1 The body path, or an empty string or `-` to read standard input.
+## @stdin The body when no body file is selected.
+## @stdout The original body bytes.
+## @exit 1 The body path is not a regular file.
 cat_body_file() {
 	local file="$1"
 	if [[ -z "$file" ]]; then
@@ -279,6 +248,10 @@ if [[ "${#ATTACH_FILES[@]}" -gt 0 ]]; then
 	done
 fi
 
+## Determine the MIME type of an attachment.
+##
+## @param $1 The attachment path.
+## @stdout The MIME type reported by file, or application/octet-stream when file is unavailable.
 get_mime_type() {
 	local f="$1"
 	if command -v file >/dev/null 2>&1; then
@@ -288,6 +261,9 @@ get_mime_type() {
 	fi
 }
 
+## Generate a delimiter value for the multipart message.
+##
+## @stdout A boundary derived from the Unix timestamp, process ID, and Bash random value.
 generate_boundary() {
 	echo "----MIME-BOUNDARY-$(date +%s)-$$-$RANDOM"
 }
@@ -295,6 +271,11 @@ generate_boundary() {
 HAS_ATTACH=0
 [[ "${#ATTACH_FILES[@]}" -gt 0 ]] && HAS_ATTACH=1
 
+## Write a recipient header with a continuation line for each additional address.
+##
+## @param $1 The header name.
+## @param $2 The first formatted address, followed by any additional formatted addresses as separate arguments.
+## @stdout The header with addresses separated by a comma, LF, and four spaces.
 print_recipients() {
 	local header="$1"
 	local first="$2"

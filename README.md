@@ -94,6 +94,12 @@ This script relies on the following external commands:
 - `sed`
 - `tr`
 
+## Development
+
+Run `make test` with Bats on `PATH` to run the CLI tests.
+Run `make doc` with shdox on `PATH` to validate the source comments, check their formatting, and regenerate [the source documentation](docs/mime-email.md).
+Include the generated file when committing changes to the source documentation comments.
+
 ## License
 
 MIT License.
