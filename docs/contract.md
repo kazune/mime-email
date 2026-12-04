@@ -24,7 +24,9 @@ Two or more operands after `--`, or a body operand after `--` when a body operan
 The command checks that any named body file and each attachment are regular files before writing message headers.
 
 An address argument may contain a bare address or a display name followed by the address.
-When the argument ends with a non-whitespace token preceded by whitespace, the final token is the address and surrounding whitespace is trimmed from the preceding display name.
+The command trims leading and trailing whitespace from every address argument before parsing it.
+An empty result exits with status `1`, reports the option name on standard error, and leaves standard output empty.
+When the trimmed value contains whitespace, the final token is the address and surrounding whitespace is trimmed from the preceding display name.
 A nonempty display name is rendered before the address in the form `name <address>`.
 The command treats address and date values as text and performs no syntax validation for either.
 
@@ -63,7 +65,6 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Empty and whitespace-sensitive arguments.** An empty recipient value currently counts toward the required recipient options, and trailing whitespace can prevent display-name parsing.
 - **Missing option values.** The parser reads the next token as the value, including a token that looks like an option, and Bash reports an unset positional parameter if there is no next token.
 - **Repeated single-value options.** The implementation uses the last value for `--from`, `--subject`, and `--date`.
 - **Header text and filenames.** The supported handling of embedded line breaks, long encoded words, and filenames containing quotes or non-ASCII characters requires confirmation.

@@ -73,15 +73,24 @@ Format an address with an optional display name.
 
 #### Description
 
-When whitespace precedes the final token, use that token as the address and trim surrounding whitespace from the display name.
+Trim surrounding whitespace before splitting the display name from the final token.
 
 #### Param
 
 - `$1`: A bare address or a display name followed by an address.
+- `$2`: The option name for diagnostics.
 
 #### Stdout
 
-The formatted address, with no output for an empty argument.
+The formatted address.
+
+#### Stderr
+
+A diagnostic naming the option if its value is empty after trimming.
+
+#### Return
+
+- `1`: The value is empty after trimming.
 
 <a id="shdox-function-4"></a>
 

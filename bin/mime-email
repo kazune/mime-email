@@ -88,13 +88,21 @@ encode_str() {
 
 ## Format an address with an optional display name.
 ##
-## When whitespace precedes the final token, use that token as the address and trim surrounding whitespace from the display name.
+## Trim surrounding whitespace before splitting the display name from the final token.
 ##
 ## @param $1 A bare address or a display name followed by an address.
-## @stdout The formatted address, with no output for an empty argument.
+## @param $2 The option name for diagnostics.
+## @stdout The formatted address.
+## @stderr A diagnostic naming the option if its value is empty after trimming.
+## @return 1 The value is empty after trimming.
 encode_addr() {
 	local str="$1"
-	[[ -z "$str" ]] && return 0
+	str="${str#"${str%%[![:space:]]*}"}"
+	str="${str%"${str##*[![:space:]]}"}"
+	if [[ -z "$str" ]]; then
+		printf 'Error(%s)[%s]: %s requires a non-empty address.\n' "$LINENO" "$cmdname" "$2" >&2
+		return 1
+	fi
 	local disp
 	local addr
 	if [[ "$str" =~ ^(.*)[[:space:]]+([^[:space:]]+)$ ]]; then
@@ -121,19 +129,19 @@ encode_addr() {
 while [[ "$#" -gt 0 ]]; do
 	case "$1" in
 		--from)
-			FROM="$(encode_addr "$2")"
+			FROM="$(encode_addr "$2" "$1")" || exit 1
 			shift 2
 			;;
 		--to)
-			TO_LIST+=("$(encode_addr "$2")")
+			TO_LIST+=("$(encode_addr "$2" "$1")") || exit 1
 			shift 2
 			;;
 		--cc)
-			CC_LIST+=("$(encode_addr "$2")")
+			CC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
 			shift 2
 			;;
 		--bcc)
-			BCC_LIST+=("$(encode_addr "$2")")
+			BCC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
 			shift 2
 			;;
 		--subject)

@@ -93,6 +93,29 @@ Hello" ]
     [[ "$output" == *'--from is mandatory.' ]]
 }
 
+@test "trims surrounding whitespace from sender and recipient values" {
+    run "$mime_email" --from $' \tAlice alice@example.com\t ' \
+        --to '  recipient@example.com  ' < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = 'From: Alice <alice@example.com>' ]
+    [ "${lines[1]}" = 'To: recipient@example.com' ]
+}
+
+@test "rejects empty and whitespace-only addresses for every address option" {
+    for option in --from --to --cc --bcc; do
+        for address in '' $' \t '; do
+            exit_status=0
+            "$mime_email" "$option" "$address" "${sender[@]}" "${recipient[@]}" \
+                < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+            [ "$exit_status" -eq 1 ]
+            [ ! -s stdout.txt ]
+            [[ "$(cat stderr.txt)" == *": $option requires a non-empty address." ]]
+        done
+    done
+}
+
 @test "rejects a missing recipient" {
     run "$mime_email" "${sender[@]}" < /dev/null
 
