@@ -18,6 +18,8 @@ mime-email [OPTION]... [FILE]
 | `FILE` | Supplies the body from a file. An omitted operand or the operand `-` reads the body from standard input. |
 
 Each option takes its value as a separate argument.
+The next argument is consumed as the value, even if it starts with a hyphen or is an explicit empty string.
+If there is no next argument, the command reports the option name on standard error, writes nothing to standard output, and exits with status `1`.
 The command accepts at most one body operand.
 A final `--` ends option parsing, and a single operand after it can specify a body path beginning with a hyphen.
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
@@ -65,7 +67,9 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Missing option values.** The parser reads the next token as the value, including a token that looks like an option, and Bash reports an unset positional parameter if there is no next token.
+- **Explicit empty option values.** Confirm the acceptance policy for each of `--from`, `--to`, `--cc`, `--bcc`, `--subject`, `--date`, and `--attach`.
+  Address options reject empty values under the address validation rule.
+  An empty subject omits the subject header, an empty date supplies an empty header value, and an empty attachment path fails file validation.
 - **Repeated single-value options.** The implementation uses the last value for `--from`, `--subject`, and `--date`.
 - **Header text and filenames.** The supported handling of embedded line breaks, long encoded words, and filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.

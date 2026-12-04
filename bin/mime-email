@@ -128,6 +128,14 @@ encode_addr() {
 # ------------------------------
 while [[ "$#" -gt 0 ]]; do
 	case "$1" in
+		--from|--to|--cc|--bcc|--subject|--date|--attach)
+			if [[ "$#" -lt 2 ]]; then
+				printf 'Error(%s)[%s]: %s requires a value.\n' "$LINENO" "$cmdname" "$1" >&2
+				exit 1
+			fi
+			;;
+	esac
+	case "$1" in
 		--from)
 			FROM="$(encode_addr "$2" "$1")" || exit 1
 			shift 2

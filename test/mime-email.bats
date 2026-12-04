@@ -130,6 +130,33 @@ Hello" ]
     [ "${lines[0]}" = 'Usage: mime-email [OPTIONS] [<file>]' ]
 }
 
+@test "reports a missing value for every option that requires one" {
+    for option in --from --to --cc --bcc --subject --date --attach; do
+        exit_status=0
+        "$mime_email" "${sender[@]}" "${recipient[@]}" "$option" \
+            < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *": $option requires a value." ]]
+    done
+}
+
+@test "consumes an option-like token as a value" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject --to < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[2]}" = 'Subject:  =?UTF-8?B?LS10bw==?=' ]
+}
+
+@test "distinguishes an explicit empty subject from a missing value" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject '' \
+        --date "$mail_date" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[2]}" = "Date: $mail_date" ]
+}
+
 @test "rejects a missing body file" {
     run "$mime_email" "${sender[@]}" "${recipient[@]}" missing.txt
 
