@@ -1,0 +1,105 @@
+setup() {
+    mime_email="$BATS_TEST_DIRNAME/../bin/mime-email"
+    mail_date='Mon, 22 Dec 2025 12:20:27 +0900'
+    sender=(--from sender@example.com)
+    recipient=(--to recipient@example.com)
+    cd "$BATS_TEST_TMPDIR"
+}
+
+@test "writes a plain MIME message from stdin" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --date "$mail_date" <<< "Hello"
+
+    [ "$status" -eq 0 ]
+    [ "$output" = "From: sender@example.com
+To: recipient@example.com
+Date: $mail_date
+MIME-Version: 1.0
+Content-Type: text/plain; charset=\"utf-8\"
+Content-Transfer-Encoding: 8bit
+
+Hello" ]
+}
+
+@test "reads a body file and emits recipient headers and encoded words" {
+    printf '%s\n' 'File body' > 'body file.txt'
+    run "$mime_email" --from 'Test User sender@example.com' "${recipient[@]}" \
+        --to second@example.com --cc copy@example.com --bcc blind@example.com \
+        --subject 'Hello world' 'body file.txt'
+
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = 'From:  =?UTF-8?B?VGVzdCBVc2Vy?= <sender@example.com>' ]
+    [[ "${lines[1]}" == 'To: recipient@example.com'*'second@example.com' ]]
+    [ "${lines[2]}" = 'Cc: copy@example.com' ]
+    [ "${lines[3]}" = 'Bcc: blind@example.com' ]
+    [ "${lines[4]}" = 'Subject:  =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
+    [ "${lines[9]}" = 'File body' ]
+}
+
+@test "accepts an empty body with an explicit stdin argument" {
+    run "$mime_email" "${sender[@]}" --cc copy@example.com - < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = 'Cc: copy@example.com' ]
+    [ "${#lines[@]}" -eq 6 ]
+}
+
+@test "reads a hyphen-prefixed body filename after --" {
+    printf '%s\n' 'Hyphen body' > ./-body.txt
+    run "$mime_email" "${sender[@]}" --bcc blind@example.com -- -body.txt
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = 'Bcc: blind@example.com' ]
+    [ "${lines[6]}" = 'Hyphen body' ]
+}
+
+@test "writes a Base64 attachment between multipart boundaries" {
+    printf 'hello\n' > 'example file.txt'
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" \
+        --attach 'example file.txt' <<< "Message body"
+
+    [ "$status" -eq 0 ]
+    [[ "${lines[4]}" =~ ^Content-Type:\ multipart/mixed\;\ boundary=\"([^\"]+)\"$ ]]
+    boundary="${BASH_REMATCH[1]}"
+    [ "${lines[6]}" = "--$boundary" ]
+    [ "${lines[9]}" = 'Message body' ]
+    [ "${lines[10]}" = "--$boundary" ]
+    [ "${lines[12]}" = 'Content-Transfer-Encoding: base64' ]
+    [ "${lines[13]}" = 'Content-Disposition: attachment; filename="example file.txt"' ]
+    [ "${lines[14]}" = 'aGVsbG8K' ]
+    [ "${lines[15]}" = "--$boundary--" ]
+}
+
+@test "rejects a missing sender" {
+    run "$mime_email" "${recipient[@]}" < /dev/null
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'--from is mandatory.' ]]
+}
+
+@test "rejects a missing recipient" {
+    run "$mime_email" "${sender[@]}" < /dev/null
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'at least one destination (to/cc/bcc) is required.' ]]
+}
+
+@test "rejects an unknown option" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --unknown < /dev/null
+
+    [ "$status" -eq 1 ]
+    [ "${lines[0]}" = 'Usage: mime-email [OPTIONS] [<file>]' ]
+}
+
+@test "rejects a missing body file" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" missing.txt
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"body file not found: 'missing.txt'" ]]
+}
+
+@test "rejects a missing attachment" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach missing.txt < /dev/null
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'attachment file not found: missing.txt' ]]
+}
