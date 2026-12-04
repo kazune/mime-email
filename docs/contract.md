@@ -22,6 +22,8 @@ The next argument is consumed as the value, even if it starts with a hyphen or i
 If there is no next argument, the command reports the option name on standard error, writes nothing to standard output, and exits with status `1`.
 `--date` and `--attach` reject an explicit empty string with the same exit status and output streams, and the diagnostic identifies the option whose value is empty.
 `--date` and `--attach` use nonempty values as supplied, including any whitespace.
+If `--from`, `--subject`, or `--date` is specified more than once, the last value sets the corresponding header.
+Each occurrence is validated in argument order, and a later valid value cannot override an earlier validation error.
 The command accepts at most one body operand.
 A final `--` ends option parsing, and a single operand after it can specify a body path beginning with a hyphen.
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
@@ -70,7 +72,6 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Repeated single-value options.** The implementation uses the last value for `--from`, `--subject`, and `--date`.
 - **Header text and filenames.** The supported handling of embedded line breaks, long encoded words, and filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
 - **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.

@@ -170,6 +170,26 @@ Hello" ]
     done
 }
 
+@test "uses the last valid value for each single-value option" {
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --from last@example.com \
+        --subject Hello --subject '' --date 'first date' --date "$mail_date" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = 'From: last@example.com' ]
+    [ "${lines[2]}" = 'Subject:' ]
+    [ "${lines[3]}" = "Date: $mail_date" ]
+}
+
+@test "rejects an invalid single-value option before a later valid occurrence" {
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" --date '' --date "$mail_date" \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    [[ "$(cat stderr.txt)" == *': --date requires a non-empty value.' ]]
+}
+
 @test "rejects a missing body file" {
     run "$mime_email" "${sender[@]}" "${recipient[@]}" missing.txt
 
