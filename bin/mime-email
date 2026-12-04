@@ -429,28 +429,52 @@ generate_boundary() {
 HAS_ATTACH=0
 [[ "${#ATTACH_FILES[@]}" -gt 0 ]] && HAS_ATTACH=1
 
-## Write a header with its formatted value and optional additional addresses.
+## Format an address header and check the byte length of each continuation line.
 ##
 ## @param $1 The header name.
-## @param $2 The formatted value, followed by any additional formatted addresses as separate arguments.
-## @stdout The header with encoded words on continuation lines and addresses separated by a comma, LF, and four spaces.
-print_header() {
+## @param $2 The option name for diagnostics.
+## @param $3 The first formatted address, followed by any additional formatted addresses as separate arguments.
+## @stdout The header with every address on a continuation line.
+## @stderr A diagnostic naming the option if a line exceeds 998 bytes.
+## @return 1 A continuation line exceeds 998 bytes.
+format_address_header() {
+	local LC_ALL=C
 	local header="$1"
-	local first="$2"
+	local option="$2"
 	shift 2
 
-	printf '%s:' "$header"
-	if [[ "$first" == $'\n'* ]]; then
-		printf '%s' "$first"
-	elif [[ -n "$first" ]]; then
-		printf ' %s' "$first"
-	fi
-	local address
-	for address in "$@"; do
-		printf ',\n    %s' "${address#$'\n    '}"
+	printf '%s:\n' "$header"
+	local address line
+	while (( $# > 0 )); do
+		address="    ${1#$'\n    '}"
+		shift
+		if (( $# > 0 )); then
+			address+=,
+		fi
+		while IFS= read -r line; do
+			if (( ${#line} > 998 )); then
+				printf 'Error(%s)[%s]: %s header line exceeds 998 bytes.\n' "$LINENO" "$cmdname" "$option" >&2
+				return 1
+			fi
+			printf '%s\n' "$line"
+		done <<< "$address"
 	done
-	printf '\n'
 }
+
+FROM_HEADER="$(format_address_header From --from "$FROM")" || exit 1
+ADDRESS_HEADERS=("$FROM_HEADER")
+if [[ "${#TO_LIST[@]}" -gt 0 ]]; then
+	TO_HEADER="$(format_address_header To --to "${TO_LIST[@]}")" || exit 1
+	ADDRESS_HEADERS+=("$TO_HEADER")
+fi
+if [[ "${#CC_LIST[@]}" -gt 0 ]]; then
+	CC_HEADER="$(format_address_header Cc --cc "${CC_LIST[@]}")" || exit 1
+	ADDRESS_HEADERS+=("$CC_HEADER")
+fi
+if [[ "${#BCC_LIST[@]}" -gt 0 ]]; then
+	BCC_HEADER="$(format_address_header Bcc --bcc "${BCC_LIST[@]}")" || exit 1
+	ADDRESS_HEADERS+=("$BCC_HEADER")
+fi
 
 # ------------------------------
 # output
@@ -468,22 +492,14 @@ print_header() {
 # header
 # ------------------------------
 
-print_header From "$FROM"
-
-if [[ "${#TO_LIST[@]}" -gt 0 ]]; then
-	print_header To "${TO_LIST[@]}"
-fi
-
-if [[ "${#CC_LIST[@]}" -gt 0 ]]; then
-	print_header Cc "${CC_LIST[@]}"
-fi
-
-if [[ "${#BCC_LIST[@]}" -gt 0 ]]; then
-	print_header Bcc "${BCC_LIST[@]}"
-fi
+printf '%s\n' "${ADDRESS_HEADERS[@]}"
 
 if [[ "$SUBJECT_SET" -eq 1 ]]; then
-	print_header Subject "$SUBJECT"
+	if [[ "$SUBJECT" == $'\n'* || -z "$SUBJECT" ]]; then
+		printf 'Subject:%s\n' "$SUBJECT"
+	else
+		printf 'Subject: %s\n' "$SUBJECT"
+	fi
 fi
 
 echo "Date: $DATE_STR"

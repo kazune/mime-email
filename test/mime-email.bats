@@ -10,8 +10,10 @@ setup() {
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --date "$mail_date" <<< "Hello"
 
     [ "$status" -eq 0 ]
-    [ "$output" = "From: sender@example.com
-To: recipient@example.com
+    [ "$output" = "From:
+    sender@example.com
+To:
+    recipient@example.com
 Date: $mail_date
 MIME-Version: 1.0
 Content-Type: text/plain; charset=\"utf-8\"
@@ -30,13 +32,16 @@ Hello" ]
     [ "${lines[0]}" = 'From:' ]
     [ "${lines[1]}" = '    =?UTF-8?B?VGVzdCBVc2Vy?=' ]
     [ "${lines[2]}" = '    <sender@example.com>' ]
-    [ "${lines[3]}" = 'To: recipient@example.com,' ]
-    [ "${lines[4]}" = '    second@example.com' ]
-    [ "${lines[5]}" = 'Cc: copy@example.com' ]
-    [ "${lines[6]}" = 'Bcc: blind@example.com' ]
-    [ "${lines[7]}" = 'Subject:' ]
-    [ "${lines[8]}" = '    =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
-    [ "${lines[13]}" = 'File body' ]
+    [ "${lines[3]}" = 'To:' ]
+    [ "${lines[4]}" = '    recipient@example.com,' ]
+    [ "${lines[5]}" = '    second@example.com' ]
+    [ "${lines[6]}" = 'Cc:' ]
+    [ "${lines[7]}" = '    copy@example.com' ]
+    [ "${lines[8]}" = 'Bcc:' ]
+    [ "${lines[9]}" = '    blind@example.com' ]
+    [ "${lines[10]}" = 'Subject:' ]
+    [ "${lines[11]}" = '    =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
+    [ "${lines[16]}" = 'File body' ]
 }
 
 @test "folds each recipient header between addresses in argument order" {
@@ -46,21 +51,25 @@ Hello" ]
         --bcc blind@example.com --bcc blind2@example.com < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = 'To: recipient@example.com,' ]
-    [ "${lines[2]}" = '    second@example.com,' ]
-    [ "${lines[3]}" = '    third@example.com' ]
-    [ "${lines[4]}" = 'Cc: copy@example.com,' ]
-    [ "${lines[5]}" = '    copy2@example.com' ]
-    [ "${lines[6]}" = 'Bcc: blind@example.com,' ]
-    [ "${lines[7]}" = '    blind2@example.com' ]
+    [ "${lines[2]}" = 'To:' ]
+    [ "${lines[3]}" = '    recipient@example.com,' ]
+    [ "${lines[4]}" = '    second@example.com,' ]
+    [ "${lines[5]}" = '    third@example.com' ]
+    [ "${lines[6]}" = 'Cc:' ]
+    [ "${lines[7]}" = '    copy@example.com,' ]
+    [ "${lines[8]}" = '    copy2@example.com' ]
+    [ "${lines[9]}" = 'Bcc:' ]
+    [ "${lines[10]}" = '    blind@example.com,' ]
+    [ "${lines[11]}" = '    blind2@example.com' ]
 }
 
 @test "accepts an empty body with an explicit stdin argument" {
     run "$mime_email" "${sender[@]}" --cc copy@example.com - < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = 'Cc: copy@example.com' ]
-    [ "${#lines[@]}" -eq 6 ]
+    [ "${lines[2]}" = 'Cc:' ]
+    [ "${lines[3]}" = '    copy@example.com' ]
+    [ "${#lines[@]}" -eq 8 ]
 }
 
 @test "reads a hyphen-prefixed body filename after --" {
@@ -68,8 +77,9 @@ Hello" ]
     run "$mime_email" "${sender[@]}" --bcc blind@example.com -- -body.txt
 
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = 'Bcc: blind@example.com' ]
-    [ "${lines[6]}" = 'Hyphen body' ]
+    [ "${lines[2]}" = 'Bcc:' ]
+    [ "${lines[3]}" = '    blind@example.com' ]
+    [ "${lines[8]}" = 'Hyphen body' ]
 }
 
 @test "writes a Base64 attachment between multipart boundaries" {
@@ -78,17 +88,17 @@ Hello" ]
         --attach 'example file.txt' <<< "Message body"
 
     [ "$status" -eq 0 ]
-    [[ "${lines[4]}" =~ ^Content-Type:\ multipart/mixed\;\ boundary=\"([^\"]+)\"$ ]]
+    [[ "${lines[6]}" =~ ^Content-Type:\ multipart/mixed\;\ boundary=\"([^\"]+)\"$ ]]
     boundary="${BASH_REMATCH[1]}"
-    [ "${lines[6]}" = "--$boundary" ]
-    [ "${lines[9]}" = 'Message body' ]
-    [ "${lines[10]}" = "--$boundary" ]
-    [ "${lines[12]}" = '    name="example file.txt"' ]
-    [ "${lines[13]}" = 'Content-Transfer-Encoding: base64' ]
-    [ "${lines[14]}" = 'Content-Disposition: attachment;' ]
-    [ "${lines[15]}" = '    filename="example file.txt"' ]
-    [ "${lines[16]}" = 'aGVsbG8K' ]
-    [ "${lines[17]}" = "--$boundary--" ]
+    [ "${lines[8]}" = "--$boundary" ]
+    [ "${lines[11]}" = 'Message body' ]
+    [ "${lines[12]}" = "--$boundary" ]
+    [ "${lines[14]}" = '    name="example file.txt"' ]
+    [ "${lines[15]}" = 'Content-Transfer-Encoding: base64' ]
+    [ "${lines[16]}" = 'Content-Disposition: attachment;' ]
+    [ "${lines[17]}" = '    filename="example file.txt"' ]
+    [ "${lines[18]}" = 'aGVsbG8K' ]
+    [ "${lines[19]}" = "--$boundary--" ]
 }
 
 @test "rejects a missing sender" {
@@ -103,8 +113,8 @@ Hello" ]
         --to '  recipient@example.com  ' < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = 'From: Alice <alice@example.com>' ]
-    [ "${lines[1]}" = 'To: recipient@example.com' ]
+    [ "${lines[1]}" = '    Alice <alice@example.com>' ]
+    [ "${lines[3]}" = '    recipient@example.com' ]
 }
 
 @test "rejects empty and whitespace-only addresses for every address option" {
@@ -169,7 +179,7 @@ EOF
         --attach attachment.txt < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
 
     [ "$exit_status" -ne 0 ]
-    [[ "$(cat stdout.txt)" == 'From: sender@example.com'* ]]
+    [[ "$(cat stdout.txt)" == $'From:\n    sender@example.com'* ]]
     [[ "$(cat stdout.txt)" != *'Content-Type: multipart/mixed'* ]]
     [[ "$(cat stderr.txt)" == *'mock timestamp failure'* ]]
 }
@@ -190,8 +200,8 @@ EOF
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject --to < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[2]}" = 'Subject:' ]
-    [ "${lines[3]}" = '    =?UTF-8?B?LS10bw==?=' ]
+    [ "${lines[4]}" = 'Subject:' ]
+    [ "${lines[5]}" = '    =?UTF-8?B?LS10bw==?=' ]
 }
 
 @test "folds encoded recipient names and puts commas on address lines" {
@@ -199,11 +209,11 @@ EOF
         --to 'Second Name second@example.com' < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = 'To:' ]
-    [ "${lines[2]}" = '    =?UTF-8?B?Rmlyc3QgTmFtZQ==?=' ]
-    [ "${lines[3]}" = '    <first@example.com>,' ]
-    [ "${lines[4]}" = '    =?UTF-8?B?U2Vjb25kIE5hbWU=?=' ]
-    [ "${lines[5]}" = '    <second@example.com>' ]
+    [ "${lines[2]}" = 'To:' ]
+    [ "${lines[3]}" = '    =?UTF-8?B?Rmlyc3QgTmFtZQ==?=' ]
+    [ "${lines[4]}" = '    <first@example.com>,' ]
+    [ "${lines[5]}" = '    =?UTF-8?B?U2Vjb25kIE5hbWU=?=' ]
+    [ "${lines[6]}" = '    <second@example.com>' ]
 }
 
 @test "round-trips UTF-8 including a noncharacter at a split boundary" {
@@ -218,12 +228,12 @@ EOF
         run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject "$subject" < /dev/null
 
         [ "$status" -eq 0 ]
-        [ "${lines[2]}" = 'Subject:' ]
-        [ "${lines[3]}" = '    =?UTF-8?B?MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ=?=' ]
-        [ "${lines[4]}" = "$expected_word" ]
-        [ "${#lines[3]}" -eq 76 ]
+        [ "${lines[4]}" = 'Subject:' ]
+        [ "${lines[5]}" = '    =?UTF-8?B?MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDEyMzQ=?=' ]
+        [ "${lines[6]}" = "$expected_word" ]
+        [ "${#lines[5]}" -eq 76 ]
         decoded="$(
-            for word in "${lines[3]}" "${lines[4]}"; do
+            for word in "${lines[5]}" "${lines[6]}"; do
                 payload="${word#*B?}"
                 printf '%s' "${payload%\?=}" | base64 -d
             done
@@ -255,8 +265,8 @@ EOF
         --date "$mail_date" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[2]}" = 'Subject:' ]
-    [ "${lines[3]}" = "Date: $mail_date" ]
+    [ "${lines[4]}" = 'Subject:' ]
+    [ "${lines[5]}" = "Date: $mail_date" ]
 }
 
 @test "rejects explicit empty date and attachment values" {
@@ -276,9 +286,9 @@ EOF
         --subject Hello --subject '' --date 'first date' --date "$mail_date" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = 'From: last@example.com' ]
-    [ "${lines[2]}" = 'Subject:' ]
-    [ "${lines[3]}" = "Date: $mail_date" ]
+    [ "${lines[1]}" = '    last@example.com' ]
+    [ "${lines[4]}" = 'Subject:' ]
+    [ "${lines[5]}" = "Date: $mail_date" ]
 }
 
 @test "rejects an invalid single-value option before a later valid occurrence" {
@@ -324,7 +334,51 @@ EOF
     run "$mime_email" "${sender[@]}" --to "$addr" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = 'To: hoge' ]
+    [ "${lines[3]}" = '    hoge' ]
+}
+
+@test "counts indentation and the trailing comma toward the address line limit" {
+    printf -v last_address '%0994d' 0
+    first_address="${last_address:1}"
+    run "$mime_email" --from "$last_address" --to "$first_address" --to "$last_address" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = "    $last_address" ]
+    [ "${lines[3]}" = "    $first_address," ]
+    [ "${lines[4]}" = "    $last_address" ]
+    [ "${#lines[1]}" -eq 998 ]
+    [ "${#lines[3]}" -eq 998 ]
+    [ "${#lines[4]}" -eq 998 ]
+
+    exit_status=0
+    "$mime_email" "${sender[@]}" --to "$last_address" "${recipient[@]}" \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    [[ "$(cat stderr.txt)" == *': --to header line exceeds 998 bytes.' ]]
+}
+
+@test "rejects a 999-byte address line for each address option" {
+    printf -v prefix '%0992d' 0
+    address="${prefix}あ"
+    for option in --from --to --cc --bcc; do
+        exit_status=0
+        "$mime_email" "${sender[@]}" "${recipient[@]}" "$option" "$address" \
+            < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *": $option header line exceeds 998 bytes." ]]
+    done
+}
+
+@test "copies an oversized body line unchanged" {
+    printf -v body '%01000d' 0
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" <<< "$body"
+
+    [ "$status" -eq 0 ]
+    [ "${lines[8]}" = "$body" ]
 }
 
 @test "rejects CR and LF in attachment basenames before writing output" {
@@ -358,8 +412,8 @@ EOF
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[11]}" = '    name="a\"b\\c.txt"' ]
-    [ "${lines[14]}" = '    filename="a\"b\\c.txt"' ]
+    [ "${lines[13]}" = '    name="a\"b\\c.txt"' ]
+    [ "${lines[16]}" = '    filename="a\"b\\c.txt"' ]
 }
 
 @test "percent-encodes UTF-8 attachment parameters" {
@@ -368,8 +422,8 @@ EOF
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[11]}" = "    name*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
-    [ "${lines[14]}" = "    filename*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
+    [ "${lines[13]}" = "    name*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
+    [ "${lines[16]}" = "    filename*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
 }
 
 @test "splits long attachment parameters without splitting a percent escape" {
@@ -379,10 +433,10 @@ EOF
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
 
     [ "$status" -eq 0 ]
-    [ "${lines[11]}" = "    name*0*=UTF-8''$prefix%E8;" ]
-    [ "${lines[12]}" = '    name*1*=%B3%87%E6%96%99.txt' ]
-    [ "${lines[15]}" = "    filename*0*=UTF-8''$prefix%E8;" ]
-    [ "${lines[16]}" = '    filename*1*=%B3%87%E6%96%99.txt' ]
+    [ "${lines[13]}" = "    name*0*=UTF-8''$prefix%E8;" ]
+    [ "${lines[14]}" = '    name*1*=%B3%87%E6%96%99.txt' ]
+    [ "${lines[17]}" = "    filename*0*=UTF-8''$prefix%E8;" ]
+    [ "${lines[18]}" = '    filename*1*=%B3%87%E6%96%99.txt' ]
 }
 
 @test "rejects ASCII controls in attachment basenames before writing output" {

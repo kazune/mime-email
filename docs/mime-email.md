@@ -36,7 +36,7 @@ Validation and runtime diagnostics, including usage text for argument errors tha
 | [`get_mime_type`](#shdox-function-7) | Determine the MIME type of an attachment. |
 | [`print_attachment_parameter`](#shdox-function-8) | Write a MIME parameter for a validated attachment basename. |
 | [`generate_boundary`](#shdox-function-9) | Generate a delimiter value for the multipart message. |
-| [`print_header`](#shdox-function-10) | Write a header with its formatted value and optional additional addresses. |
+| [`format_address_header`](#shdox-function-10) | Format an address header and check the byte length of each continuation line. |
 
 ## Function Details
 
@@ -195,15 +195,24 @@ A boundary derived from the Unix timestamp, process ID, and Bash random value.
 
 <a id="shdox-function-10"></a>
 
-### `print_header`
+### `format_address_header`
 
-Write a header with its formatted value and optional additional addresses.
+Format an address header and check the byte length of each continuation line.
 
 #### Param
 
 - `$1`: The header name.
-- `$2`: The formatted value, followed by any additional formatted addresses as separate arguments.
+- `$2`: The option name for diagnostics.
+- `$3`: The first formatted address, followed by any additional formatted addresses as separate arguments.
 
 #### Stdout
 
-The header with encoded words on continuation lines and addresses separated by a comma, LF, and four spaces.
+The header with every address on a continuation line.
+
+#### Stderr
+
+A diagnostic naming the option if a line exceeds 998 bytes.
+
+#### Return
+
+- `1`: A continuation line exceeds 998 bytes.

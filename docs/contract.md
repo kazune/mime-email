@@ -42,8 +42,10 @@ The command treats address and date values as text and performs no syntax valida
 
 Headers appear in the order `From`, `To`, `Cc`, `Bcc`, `Subject`, `Date`, and `MIME-Version`, with recipient headers included for the corresponding supplied options.
 The `Subject` header is omitted when `--subject` is absent.
-The first recipient follows the header name on the same line when its display name needs no encoding, and each subsequent recipient is preceded by a comma, an LF, and four ASCII spaces.
-The last address has no trailing comma.
+The `From`, `To`, `Cc`, and `Bcc` header names each occupy their own line, and the value starts on a continuation line indented by four ASCII spaces.
+Each additional recipient follows a comma, an LF, and four ASCII spaces, and the last address has no trailing comma.
+Each generated address header line is limited to 998 bytes excluding the line ending, including the indentation and any display name, angle brackets, or trailing comma on that line.
+A longer address header line causes the command to identify the option on standard error, leave standard output empty, and exit with status `1`.
 `MIME-Version` is set to `1.0`.
 Display names and subjects consisting entirely of ASCII letters and digits are emitted as supplied.
 Other display names and subjects are emitted as Base64 MIME encoded words labeled `UTF-8`.
@@ -52,6 +54,8 @@ Each encoded word occupies its own continuation line beginning with four ASCII s
 For an encoded display name, the associated angle-bracketed address appears on its own continuation line after the last encoded word.
 Malformed UTF-8 in text that requires encoding exits with status `1`, names the option on standard error, and leaves standard output empty.
 Generated lines use LF, and body bytes retain their input line endings.
+For SMTP transport, each input body line must be at most 998 bytes excluding its line ending.
+The command copies the body without checking the line length or inserting line breaks within it.
 An empty body is accepted.
 
 With zero attachments, the message contains one `text/plain` body with charset `utf-8` and transfer encoding `8bit`.
