@@ -31,6 +31,8 @@ The command treats address and date values as text and performs no syntax valida
 ## Message output
 
 Headers appear in the order `From`, `To`, `Cc`, `Bcc`, `Subject`, `Date`, and `MIME-Version`, with recipient headers included for the corresponding supplied options.
+For each recipient header, the first address follows the header name and each subsequent address is preceded by a comma, an LF, and four ASCII spaces.
+The last address has no trailing comma.
 `MIME-Version` is set to `1.0`.
 Display names and subjects consisting entirely of ASCII letters and digits are emitted as supplied.
 Other display names and subjects are emitted as Base64 MIME encoded words labeled `UTF-8`.
@@ -61,7 +63,6 @@ The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Recipient formatting.** The implementation joins recipients within each header with a comma and zero spaces, while repository notes show a comma followed by a space.
 - **Empty and whitespace-sensitive arguments.** An empty recipient value currently counts toward the required recipient options, and trailing whitespace can prevent display-name parsing.
 - **Missing option values.** The parser reads the next token as the value, including a token that looks like an option, and Bash reports an unset positional parameter if there is no next token.
 - **Repeated single-value options.** The implementation uses the last value for `--from`, `--subject`, and `--date`.

@@ -295,8 +295,17 @@ generate_boundary() {
 HAS_ATTACH=0
 [[ "${#ATTACH_FILES[@]}" -gt 0 ]] && HAS_ATTACH=1
 
-# join addresses support func
-join_by() { local IFS="$1"; shift; printf '%s\n' "$*"; }
+print_recipients() {
+	local header="$1"
+	local first="$2"
+	shift 2
+
+	printf '%s: %s' "$header" "$first"
+	if [[ "$#" -gt 0 ]]; then
+		printf ',\n    %s' "$@"
+	fi
+	printf '\n'
+}
 
 # ------------------------------
 # output
@@ -317,15 +326,15 @@ join_by() { local IFS="$1"; shift; printf '%s\n' "$*"; }
 echo "From: $FROM"
 
 if [[ "${#TO_LIST[@]}" -gt 0 ]]; then
-	echo "To: $(join_by ', ' "${TO_LIST[@]}")"
+	print_recipients To "${TO_LIST[@]}"
 fi
 
 if [[ "${#CC_LIST[@]}" -gt 0 ]]; then
-	echo "Cc: $(join_by ', ' "${CC_LIST[@]}")"
+	print_recipients Cc "${CC_LIST[@]}"
 fi
 
 if [[ "${#BCC_LIST[@]}" -gt 0 ]]; then
-	echo "Bcc: $(join_by ', ' "${BCC_LIST[@]}")"
+	print_recipients Bcc "${BCC_LIST[@]}"
 fi
 
 [[ -n "$SUBJECT" ]] && echo "Subject: $SUBJECT"

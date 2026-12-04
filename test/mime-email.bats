@@ -28,11 +28,28 @@ Hello" ]
 
     [ "$status" -eq 0 ]
     [ "${lines[0]}" = 'From:  =?UTF-8?B?VGVzdCBVc2Vy?= <sender@example.com>' ]
-    [[ "${lines[1]}" == 'To: recipient@example.com'*'second@example.com' ]]
-    [ "${lines[2]}" = 'Cc: copy@example.com' ]
-    [ "${lines[3]}" = 'Bcc: blind@example.com' ]
-    [ "${lines[4]}" = 'Subject:  =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
-    [ "${lines[9]}" = 'File body' ]
+    [ "${lines[1]}" = 'To: recipient@example.com,' ]
+    [ "${lines[2]}" = '    second@example.com' ]
+    [ "${lines[3]}" = 'Cc: copy@example.com' ]
+    [ "${lines[4]}" = 'Bcc: blind@example.com' ]
+    [ "${lines[5]}" = 'Subject:  =?UTF-8?B?SGVsbG8gd29ybGQ=?=' ]
+    [ "${lines[10]}" = 'File body' ]
+}
+
+@test "folds each recipient header between addresses in argument order" {
+    run "$mime_email" "${sender[@]}" \
+        "${recipient[@]}" --to second@example.com --to third@example.com \
+        --cc copy@example.com --cc copy2@example.com \
+        --bcc blind@example.com --bcc blind2@example.com < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[1]}" = 'To: recipient@example.com,' ]
+    [ "${lines[2]}" = '    second@example.com,' ]
+    [ "${lines[3]}" = '    third@example.com' ]
+    [ "${lines[4]}" = 'Cc: copy@example.com,' ]
+    [ "${lines[5]}" = '    copy2@example.com' ]
+    [ "${lines[6]}" = 'Bcc: blind@example.com,' ]
+    [ "${lines[7]}" = '    blind2@example.com' ]
 }
 
 @test "accepts an empty body with an explicit stdin argument" {
