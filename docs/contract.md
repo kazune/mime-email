@@ -74,10 +74,11 @@ Attachment content is Base64-encoded and folded at 76 characters per line.
 ## Exit status and diagnostics
 
 Successful generation exits with status `0`.
-A missing sender, missing recipient options, an invalid body operand count, an unknown option, or a missing or non-regular input file exits with status `1`.
-Missing required arguments, invalid operands after `--`, and file validation errors have diagnostics on standard error.
-Unknown options and duplicate body operands encountered during ordinary argument parsing print usage to standard output.
-An I/O or utility failure during message generation can leave partial output on standard output.
+Argument and input validation errors exit with status `1` and leave standard output empty.
+The command writes diagnostics to standard error and identifies the relevant option or file when applicable.
+Unknown options and duplicate body operands encountered during ordinary argument parsing also print usage to standard error.
+Diagnostic wording and source line numbers may vary.
+An I/O or utility failure during message generation exits with a nonzero status and may leave partial output on standard output.
 
 ## Runtime
 
@@ -89,4 +90,3 @@ The CLI test suite passes on arm64 macOS with system Bash 3.2.57 and with Homebr
 ## Needs confirmation
 
 - **Runtime compatibility.** Linux support and the supported utility implementations outside the verified macOS configurations require confirmation.
-- **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.

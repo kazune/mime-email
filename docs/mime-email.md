@@ -12,11 +12,11 @@ Body text when the body operand is omitted or is `-`.
 
 ## Stdout
 
-The MIME message, or usage text for argument errors that invoke usage.
+The MIME message.
 
 ## Stderr
 
-Validation and runtime diagnostics.
+Validation and runtime diagnostics, including usage text for argument errors that invoke usage.
 
 ## Exit
 
@@ -46,7 +46,7 @@ Validation and runtime diagnostics.
 
 Print command usage and exit.
 
-#### Stdout
+#### Stderr
 
 Usage text for the command.
 
@@ -188,6 +188,10 @@ Generate a delimiter value for the multipart message.
 #### Stdout
 
 A boundary derived from the Unix timestamp, process ID, and Bash random value.
+
+#### Return
+
+- `other`: The timestamp command failed.
 
 <a id="shdox-function-10"></a>
 

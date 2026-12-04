@@ -4,8 +4,8 @@
 ## See [the CLI contract](contract.md) for options and message formatting.
 ##
 ## @stdin Body text when the body operand is omitted or is `-`.
-## @stdout The MIME message, or usage text for argument errors that invoke usage.
-## @stderr Validation and runtime diagnostics.
+## @stdout The MIME message.
+## @stderr Validation and runtime diagnostics, including usage text for argument errors that invoke usage.
 ## @exit 0 The message was written successfully.
 ## @exit 1 An argument or input file failed validation.
 VERSION="Mon Dec 22 12:20:27 JST 2025"
@@ -17,10 +17,10 @@ cmdname="$(basename "$0")"
 
 ## Print command usage and exit.
 ##
-## @stdout Usage text for the command.
+## @stderr Usage text for the command.
 ## @exit 1 Argument parsing failed.
 usage() {
-	cat <<EOF
+	cat >&2 <<EOF
 Usage: $cmdname [OPTIONS] [<file>]
 Generate a MIME-formatted email message
 
@@ -249,21 +249,21 @@ while [[ "$#" -gt 0 ]]; do
 				BODY_FILE="-"
 				shift
 			else
+				printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
 				usage
-				exit 1
 			fi
 			;;
 		*)
 			if [[ "$1" == -* ]]; then
+				printf 'Error(%s)[%s]: unknown option: %s\n' "$LINENO" "$cmdname" "$1" >&2
 				usage
-				exit 1
 			fi
 			if [[ -z "$BODY_FILE" ]]; then
 				BODY_FILE="$1"
 				shift
 			else
+				printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
 				usage
-				exit 1
 			fi
 			;;
 	esac
@@ -419,8 +419,11 @@ print_attachment_parameter() {
 ## Generate a delimiter value for the multipart message.
 ##
 ## @stdout A boundary derived from the Unix timestamp, process ID, and Bash random value.
+## @return other The timestamp command failed.
 generate_boundary() {
-	echo "----MIME-BOUNDARY-$(date +%s)-$$-$RANDOM"
+	local timestamp
+	timestamp="$(date +%s)" || return "$?"
+	printf '%s\n' "----MIME-BOUNDARY-$timestamp-$$-$RANDOM"
 }
 
 HAS_ATTACH=0

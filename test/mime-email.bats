@@ -128,11 +128,50 @@ Hello" ]
     [[ "$output" == *'at least one destination (to/cc/bcc) is required.' ]]
 }
 
-@test "rejects an unknown option" {
-    run "$mime_email" "${sender[@]}" "${recipient[@]}" --unknown < /dev/null
+@test "reports an unknown option and usage on stderr" {
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" --unknown \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
 
-    [ "$status" -eq 1 ]
-    [ "${lines[0]}" = 'Usage: mime-email [OPTIONS] [<file>]' ]
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    diagnostic="$(cat stderr.txt)"
+    [[ "$diagnostic" == *'unknown option: --unknown'* ]]
+    [[ "$diagnostic" == *'Usage: mime-email [OPTIONS] [<file>]'* ]]
+}
+
+@test "reports a duplicate body operand and usage on stderr" {
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" first.txt second.txt \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    diagnostic="$(cat stderr.txt)"
+    [[ "$diagnostic" == *'body file already specified: second.txt'* ]]
+    [[ "$diagnostic" == *'Usage: mime-email [OPTIONS] [<file>]'* ]]
+}
+
+@test "reports failure when the multipart boundary timestamp cannot be generated" {
+    mkdir mock-bin
+    cat > mock-bin/date <<'EOF'
+#!/bin/sh
+if [ "$1" = +%s ]; then
+    printf '%s\n' 'mock timestamp failure' >&2
+    exit 42
+fi
+printf '%s\n' 'Mon, 22 Dec 2025 12:20:27 +0900'
+EOF
+    chmod +x mock-bin/date
+    printf 'attachment\n' > attachment.txt
+    exit_status=0
+    PATH="$PWD/mock-bin:$PATH" "$mime_email" "${sender[@]}" "${recipient[@]}" \
+        --attach attachment.txt < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -ne 0 ]
+    [[ "$(cat stdout.txt)" == 'From: sender@example.com'* ]]
+    [[ "$(cat stdout.txt)" != *'Content-Type: multipart/mixed'* ]]
+    [[ "$(cat stderr.txt)" == *'mock timestamp failure'* ]]
 }
 
 @test "reports a missing value for every option that requires one" {
