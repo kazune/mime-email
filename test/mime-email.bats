@@ -83,10 +83,12 @@ Hello" ]
     [ "${lines[6]}" = "--$boundary" ]
     [ "${lines[9]}" = 'Message body' ]
     [ "${lines[10]}" = "--$boundary" ]
-    [ "${lines[12]}" = 'Content-Transfer-Encoding: base64' ]
-    [ "${lines[13]}" = 'Content-Disposition: attachment; filename="example file.txt"' ]
-    [ "${lines[14]}" = 'aGVsbG8K' ]
-    [ "${lines[15]}" = "--$boundary--" ]
+    [ "${lines[12]}" = '    name="example file.txt"' ]
+    [ "${lines[13]}" = 'Content-Transfer-Encoding: base64' ]
+    [ "${lines[14]}" = 'Content-Disposition: attachment;' ]
+    [ "${lines[15]}" = '    filename="example file.txt"' ]
+    [ "${lines[16]}" = 'aGVsbG8K' ]
+    [ "${lines[17]}" = "--$boundary--" ]
 }
 
 @test "rejects a missing sender" {
@@ -192,7 +194,7 @@ Hello" ]
 }
 
 @test "rejects malformed UTF-8 before producing a message" {
-    for invalid in $'\xc0\x80' $'\xed\xa0\x80' $'\xf4\x90\x80\x80' $'\xe3\x81'; do
+    for invalid in $'\xc0\x80' $'\xed\xa0\x80' $'bad\xf4\x90\x80\x80text' $'\xe3\x81'; do
         for option in --subject --from --to --cc --bcc; do
             value="$invalid"
             if [[ "$option" != --subject ]]; then
@@ -309,4 +311,59 @@ Hello" ]
     [ "$status" -eq 0 ]
     [[ "$output" == *'filename="report.txt"'* ]]
     [[ "$output" == *'aGVsbG8K'* ]]
+}
+
+@test "escapes quotes and backslashes in both attachment parameters" {
+    filename='a"b\c.txt'
+    printf 'attachment\n' > "$filename"
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[11]}" = '    name="a\"b\\c.txt"' ]
+    [ "${lines[14]}" = '    filename="a\"b\\c.txt"' ]
+}
+
+@test "percent-encodes UTF-8 attachment parameters" {
+    filename='資料 1%.txt'
+    printf 'attachment\n' > "$filename"
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[11]}" = "    name*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
+    [ "${lines[14]}" = "    filename*=UTF-8''%E8%B3%87%E6%96%99%201%25.txt" ]
+}
+
+@test "splits long attachment parameters without splitting a percent escape" {
+    prefix='123456789012345678901234567890123456789012345'
+    filename="${prefix}資料.txt"
+    printf 'attachment\n' > "$filename"
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" < /dev/null
+
+    [ "$status" -eq 0 ]
+    [ "${lines[11]}" = "    name*0*=UTF-8''$prefix%E8;" ]
+    [ "${lines[12]}" = '    name*1*=%B3%87%E6%96%99.txt' ]
+    [ "${lines[15]}" = "    filename*0*=UTF-8''$prefix%E8;" ]
+    [ "${lines[16]}" = '    filename*1*=%B3%87%E6%96%99.txt' ]
+}
+
+@test "rejects ASCII controls in attachment basenames before writing output" {
+    filename=$'report\t.txt'
+    printf 'attachment\n' > "$filename"
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" --attach "$filename" \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    [[ "$(cat stderr.txt)" == *': --attach filename contains an ASCII control character or is not valid UTF-8.' ]]
+}
+
+@test "rejects malformed UTF-8 in an attachment basename before checking the file" {
+    exit_status=0
+    "$mime_email" "${sender[@]}" "${recipient[@]}" --attach $'report\xf4\x90\x80\x80.txt' \
+        < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+    [ "$exit_status" -eq 1 ]
+    [ ! -s stdout.txt ]
+    [[ "$(cat stderr.txt)" == *': --attach filename contains an ASCII control character or is not valid UTF-8.' ]]
 }

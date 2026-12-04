@@ -93,7 +93,7 @@ This script relies on the following external commands:
 - `fold`
 - `tr`
 
-Encoding a subject or display name requires `iconv` with UTF-8 to UTF-16BE conversion support.
+Encoding a subject, display name, or non-ASCII attachment name requires `iconv` with conversion support between UTF-8 and UTF-16BE.
 
 ## Development
 

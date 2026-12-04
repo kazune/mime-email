@@ -74,6 +74,18 @@ BODY_FILE=""
 DATE_STR="$(date -R)"
 ATTACH_FILES=()
 
+## Check that a value survives conversion through UTF-16BE byte for byte.
+##
+## @param $1 The UTF-8 value to validate.
+## @return 1 Conversion failed or changed the value.
+valid_utf8() {
+	local roundtrip
+	# The sentinel prevents command substitution from stripping trailing LF.
+	roundtrip="$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16BE 2>/dev/null |
+		iconv -f UTF-16BE -t UTF-8 2>/dev/null && printf '.')" || return 1
+	[[ "$roundtrip" == "$1." ]]
+}
+
 ## Format a display name or subject for a mail header.
 ##
 ## @param $1 The text to format.
@@ -87,9 +99,7 @@ encode_str() {
 		printf '%s\n' "$str"
 		return 0
 	fi
-	# Converting to UTF-16BE also rejects out-of-range code points that
-	# some iconv implementations accept in a UTF-8 to UTF-8 conversion.
-	if ! printf '%s' "$str" | iconv -f UTF-8 -t UTF-16BE >/dev/null 2>&1; then
+	if ! valid_utf8 "$str"; then
 		printf 'Error(%s)[%s]: cannot encode %s as UTF-8.\n' "$LINENO" "$cmdname" "$2" >&2
 		return 1
 	fi
@@ -304,17 +314,36 @@ cat_body_file() {
 	fi
 }
 
+## Validate the basename that will be written into attachment headers.
+##
+## @param $1 The attachment basename.
+## @return 1 The basename contains an ASCII control character or is malformed UTF-8.
+validate_attachment_name() {
+	local LC_ALL=C
+	local name="$1"
+	local controls=$'[\x01-\x1f\x7f]'
+	local printable='^[ -~]+$'
+
+	[[ "$name" == *$controls* ]] && return 1
+	[[ "$name" =~ $printable ]] && return 0
+	valid_utf8 "$name"
+}
+
 # ------------------------------
 # check attach option
 # ------------------------------
 if [[ "${#ATTACH_FILES[@]}" -gt 0 ]]; then
 	for f in "${ATTACH_FILES[@]}"; do
-		if [[ ! -f "$f" ]]; then
-			echo "Error($LINENO)[$cmdname]: attachment file not found: $f" >&2
-			exit 1
-		fi
 		if [[ "${f##*/}" == *[$'\r\n']* ]]; then
 			printf 'Error(%s)[%s]: --attach filename contains CR or LF.\n' "$LINENO" "$cmdname" >&2
+			exit 1
+		fi
+		if ! validate_attachment_name "${f##*/}"; then
+			printf 'Error(%s)[%s]: --attach filename contains an ASCII control character or is not valid UTF-8.\n' "$LINENO" "$cmdname" >&2
+			exit 1
+		fi
+		if [[ ! -f "$f" ]]; then
+			echo "Error($LINENO)[$cmdname]: attachment file not found: $f" >&2
 			exit 1
 		fi
 	done
@@ -331,6 +360,56 @@ get_mime_type() {
 	else
 		echo "application/octet-stream"
 	fi
+}
+
+## Write a MIME parameter for a validated attachment basename.
+##
+## @param $1 The parameter name.
+## @param $2 The attachment basename.
+## @stdout The parameter on one or more continuation lines.
+print_attachment_parameter() {
+	local LC_ALL=C
+	local parameter="$1"
+	local name="$2"
+	local printable='^[ -~]+$'
+	local quoted
+
+	if [[ "$name" =~ $printable ]]; then
+		quoted="${name//\\/\\\\}"
+		quoted="${quoted//\"/\\\"}"
+		if (( ${#quoted} <= 56 )); then
+			printf '    %s="%s"\n' "$parameter" "$quoted"
+			return
+		fi
+	fi
+
+	local offset byte token
+	local part=''
+	local -a parts=()
+	for ((offset = 0; offset < ${#name}; offset++)); do
+		byte="${name:offset:1}"
+		case "$byte" in
+			[a-zA-Z0-9._-]) token="$byte" ;;
+			*) printf -v token '%%%02X' "'$byte" ;;
+		esac
+		if (( ${#part} + ${#token} > 48 )); then
+			parts+=("$part")
+			part=''
+		fi
+		part+="$token"
+	done
+	parts+=("$part")
+
+	if (( ${#parts[@]} == 1 )); then
+		printf "    %s*=UTF-8''%s\n" "$parameter" "${parts[0]}"
+		return
+	fi
+
+	printf "    %s*0*=UTF-8''%s" "$parameter" "${parts[0]}"
+	for ((offset = 1; offset < ${#parts[@]}; offset++)); do
+		printf ';\n    %s*%d*=%s' "$parameter" "$offset" "${parts[offset]}"
+	done
+	printf '\n'
 }
 
 ## Generate a delimiter value for the multipart message.
@@ -426,12 +505,14 @@ else
 	echo
 
 	for f in "${ATTACH_FILES[@]}"; do
-		BASENAME="$(basename -- "$f")"
+		BASENAME="${f##*/}"
 		MIME_TYPE="$(get_mime_type "$f")"
 		echo "--$BOUNDARY"
-		echo "Content-Type: $MIME_TYPE; name=\"$BASENAME\""
+		printf 'Content-Type: %s;\n' "$MIME_TYPE"
+		print_attachment_parameter name "$BASENAME"
 		echo "Content-Transfer-Encoding: base64"
-		echo "Content-Disposition: attachment; filename=\"$BASENAME\""
+		printf 'Content-Disposition: attachment;\n'
+		print_attachment_parameter filename "$BASENAME"
 		echo
 		base64 < "$f" | tr -d '\r\n' | fold -w 76
 		echo

@@ -60,8 +60,14 @@ The generated boundary delimits the body and attachment parts and appears in the
 Consumers should read the boundary value from the top-level `Content-Type` header.
 
 Each attachment uses the basename of its path for the `name` and `filename` parameters and has disposition `attachment`.
-If that basename contains CR or LF, the command reports `--attach` on standard error, leaves standard output empty, and exits with status `1`.
-This check applies only to the basename, so directories in the attachment path may contain CR or LF.
+If that basename contains an ASCII control character or is malformed UTF-8, the command reports `--attach` on standard error, leaves standard output empty, and exits with status `1`.
+Filename validation applies only to the basename, so directories in the attachment path may contain CR or LF.
+The basename is validated before the attachment is checked for existence.
+Both parameters start on continuation lines indented by four ASCII spaces.
+A printable ASCII basename whose escaped value is at most 56 characters is quoted, with double quotes and backslashes escaped by a backslash.
+Other basenames use RFC 2231 extended parameters with a UTF-8 charset and an empty language.
+In extended values, ASCII letters, digits, periods, underscores, and hyphens appear literally, and all other bytes are percent-encoded with uppercase hexadecimal digits.
+Extended values longer than 48 characters are split into numbered segments without splitting a percent escape.
 The attachment MIME type comes from `file --mime-type`, with `application/octet-stream` used when the `file` command is unavailable.
 Attachment content is Base64-encoded and folded at 76 characters per line.
 
@@ -76,11 +82,10 @@ An I/O or utility failure during message generation can leave partial output on 
 ## Runtime
 
 The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.
-Encoding a subject or display name uses `iconv` with UTF-8 to UTF-16BE conversion support to validate the input.
+`iconv` with conversion support between UTF-8 and UTF-16BE validates encoded subjects and display names and non-ASCII attachment basenames.
 The optional `file` utility supplies attachment MIME types.
 
 ## Needs confirmation
 
-- **Attachment filenames.** The supported handling of filenames containing quotes or non-ASCII characters requires confirmation.
 - **Runtime compatibility.** The minimum supported Bash version, supported operating systems, and supported utility implementations require confirmation.
 - **Diagnostic stability.** The stable exit codes for runtime failures and the extent to which callers may rely on diagnostic text and output streams require confirmation.

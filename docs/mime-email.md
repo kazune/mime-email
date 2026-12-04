@@ -28,12 +28,15 @@ Validation and runtime diagnostics.
 | Function | Summary |
 | --- | --- |
 | [`usage`](#shdox-function-1) | Print command usage and exit. |
-| [`encode_str`](#shdox-function-2) | Format a display name or subject for a mail header. |
-| [`encode_addr`](#shdox-function-3) | Format an address with an optional display name. |
-| [`cat_body_file`](#shdox-function-4) | Copy the message body from the selected input. |
-| [`get_mime_type`](#shdox-function-5) | Determine the MIME type of an attachment. |
-| [`generate_boundary`](#shdox-function-6) | Generate a delimiter value for the multipart message. |
-| [`print_header`](#shdox-function-7) | Write a header with its formatted value and optional additional addresses. |
+| [`valid_utf8`](#shdox-function-2) | Check that a value survives conversion through UTF-16BE byte for byte. |
+| [`encode_str`](#shdox-function-3) | Format a display name or subject for a mail header. |
+| [`encode_addr`](#shdox-function-4) | Format an address with an optional display name. |
+| [`cat_body_file`](#shdox-function-5) | Copy the message body from the selected input. |
+| [`validate_attachment_name`](#shdox-function-6) | Validate the basename that will be written into attachment headers. |
+| [`get_mime_type`](#shdox-function-7) | Determine the MIME type of an attachment. |
+| [`print_attachment_parameter`](#shdox-function-8) | Write a MIME parameter for a validated attachment basename. |
+| [`generate_boundary`](#shdox-function-9) | Generate a delimiter value for the multipart message. |
+| [`print_header`](#shdox-function-10) | Write a header with its formatted value and optional additional addresses. |
 
 ## Function Details
 
@@ -53,6 +56,20 @@ Usage text for the command.
 
 <a id="shdox-function-2"></a>
 
+### `valid_utf8`
+
+Check that a value survives conversion through UTF-16BE byte for byte.
+
+#### Param
+
+- `$1`: The UTF-8 value to validate.
+
+#### Return
+
+- `1`: Conversion failed or changed the value.
+
+<a id="shdox-function-3"></a>
+
 ### `encode_str`
 
 Format a display name or subject for a mail header.
@@ -70,7 +87,7 @@ ASCII alphanumeric text as supplied, or UTF-8 Base64 encoded words on continuati
 
 - `1`: The input is malformed UTF-8 or the encoder failed.
 
-<a id="shdox-function-3"></a>
+<a id="shdox-function-4"></a>
 
 ### `encode_addr`
 
@@ -97,7 +114,7 @@ A diagnostic naming the option if validation or encoding fails.
 
 - `1`: The value is empty after trimming or the display name could not be encoded.
 
-<a id="shdox-function-4"></a>
+<a id="shdox-function-5"></a>
 
 ### `cat_body_file`
 
@@ -119,7 +136,21 @@ The original body bytes.
 
 - `1`: The body path is not a regular file.
 
-<a id="shdox-function-5"></a>
+<a id="shdox-function-6"></a>
+
+### `validate_attachment_name`
+
+Validate the basename that will be written into attachment headers.
+
+#### Param
+
+- `$1`: The attachment basename.
+
+#### Return
+
+- `1`: The basename contains an ASCII control character or is malformed UTF-8.
+
+<a id="shdox-function-7"></a>
 
 ### `get_mime_type`
 
@@ -133,7 +164,22 @@ Determine the MIME type of an attachment.
 
 The MIME type reported by file, or application/octet-stream when file is unavailable.
 
-<a id="shdox-function-6"></a>
+<a id="shdox-function-8"></a>
+
+### `print_attachment_parameter`
+
+Write a MIME parameter for a validated attachment basename.
+
+#### Param
+
+- `$1`: The parameter name.
+- `$2`: The attachment basename.
+
+#### Stdout
+
+The parameter on one or more continuation lines.
+
+<a id="shdox-function-9"></a>
 
 ### `generate_boundary`
 
@@ -143,7 +189,7 @@ Generate a delimiter value for the multipart message.
 
 A boundary derived from the Unix timestamp, process ID, and Bash random value.
 
-<a id="shdox-function-7"></a>
+<a id="shdox-function-10"></a>
 
 ### `print_header`
 
