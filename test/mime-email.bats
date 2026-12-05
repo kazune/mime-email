@@ -82,6 +82,30 @@ Hello" ]
     [ "${lines[8]}" = 'Hyphen body' ]
 }
 
+@test "rejects an explicit empty body operand with or without --" {
+    for syntax in direct after_separator; do
+        args=('')
+        if [[ "$syntax" == after_separator ]]; then
+            args=(-- '')
+        fi
+        exit_status=0
+        "$mime_email" "${sender[@]}" "${recipient[@]}" "${args[@]}" \
+            < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *': body file path must not be empty.' ]]
+    done
+}
+
+@test "preserves a body path consisting of whitespace" {
+    printf 'Whitespace filename\n' > ' '
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" -- ' '
+
+    [ "$status" -eq 0 ]
+    [ "${lines[8]}" = 'Whitespace filename' ]
+}
+
 @test "writes a Base64 attachment between multipart boundaries" {
     printf 'hello\n' > 'example file.txt'
     run "$mime_email" "${sender[@]}" "${recipient[@]}" \

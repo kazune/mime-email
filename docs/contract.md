@@ -27,6 +27,8 @@ Each occurrence is validated in argument order, and a later valid value cannot o
 `--from`, `--to`, `--cc`, `--bcc`, `--subject`, and `--date` reject CR and LF anywhere in the argument, including before address whitespace is trimmed.
 This validation reports the option name on standard error, leaves standard output empty, and exits with status `1`.
 The command accepts at most one body operand.
+An explicit empty body operand, including after `--`, causes a diagnostic on standard error and exit status `1` with no output on standard output.
+Whitespace in a nonempty body path is preserved.
 A final `--` ends option parsing, and a single operand after it can specify a body path beginning with a hyphen.
 Two or more operands after `--`, or a body operand after `--` when a body operand was already supplied, cause an error.
 The command checks that any named body file and each attachment are regular files before writing message headers.

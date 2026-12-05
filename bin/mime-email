@@ -233,6 +233,10 @@ while [[ "$#" -gt 0 ]]; do
 			if [[ "$#" -eq 0 ]]; then
 				break
 			elif [[ "$#" -eq 1 ]]; then
+				if [[ -z "$1" ]]; then
+					printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
+					exit 1
+				fi
 				if [[ -z "$BODY_FILE" ]]; then
 					BODY_FILE="$1"
 					shift
@@ -254,6 +258,10 @@ while [[ "$#" -gt 0 ]]; do
 				printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
 				usage
 			fi
+			;;
+		'')
+			printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
+			exit 1
 			;;
 		*)
 			if [[ "$1" == -* ]]; then
