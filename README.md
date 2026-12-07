@@ -6,9 +6,7 @@ See the [user manual](docs/contract.md) for usage, examples, and requirements.
 
 ## Development
 
-Run `make test` with Bats on `PATH` to run the CLI tests.
-Run `make doc` with shdox on `PATH` to validate the source comments, check their formatting, and regenerate [the source documentation](docs/mime-email.md).
-Include the generated file when committing changes to the source documentation comments.
+See the [development guide](docs/development.md) for tests, source documentation, and releases.
 
 ## License
 
