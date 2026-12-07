@@ -1,4 +1,4 @@
-# mime-email CLI contract
+# mime-email CLI contract (0.2.0-dev)
 
 ```text
 mime-email [OPTION]... [FILE]

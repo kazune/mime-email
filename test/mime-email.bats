@@ -17,6 +17,14 @@ setup() {
     [ ! -s stderr.txt ]
 }
 
+@test "matches the documented version to the command version" {
+    run "$mime_email" --version
+
+    [ "$status" -eq 0 ]
+    IFS= read -r title < "$BATS_TEST_DIRNAME/../docs/contract.md"
+    [ "$title" = "# mime-email CLI contract (${output#mime-email })" ]
+}
+
 @test "rejects mixing the version option with message arguments" {
     for position in first last; do
         args=(--version "${sender[@]}" "${recipient[@]}")
