@@ -6,6 +6,41 @@ setup() {
     cd "$BATS_TEST_TMPDIR"
 }
 
+@test "prints exactly one version line without message generation utilities" {
+    version="$(sed -n 's/^VERSION="\([^"]*\)"$/\1/p' "$mime_email")"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev)?$ ]]
+    printf 'mime-email %s\n' "$version" > expected.txt
+
+    PATH= /bin/bash "$mime_email" --version < /dev/null > stdout.txt 2> stderr.txt
+
+    cmp expected.txt stdout.txt
+    [ ! -s stderr.txt ]
+}
+
+@test "rejects mixing the version option with message arguments" {
+    for position in first last; do
+        args=(--version "${sender[@]}" "${recipient[@]}")
+        if [[ "$position" == last ]]; then
+            args=("${sender[@]}" "${recipient[@]}" --version)
+        fi
+        exit_status=0
+        "$mime_email" "${args[@]}" < /dev/null > stdout.txt 2> stderr.txt || exit_status=$?
+
+        [ "$exit_status" -eq 1 ]
+        [ ! -s stdout.txt ]
+        [[ "$(cat stderr.txt)" == *'unknown option: --version'* ]]
+    done
+}
+
+@test "accepts version text as an option value and a literal body filename" {
+    printf '%s\n' 'Literal body' > ./--version
+    run "$mime_email" "${sender[@]}" "${recipient[@]}" --subject --version -- --version
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'LS12ZXJzaW9u'* ]]
+    [[ "$output" == *$'\nLiteral body' ]]
+}
+
 @test "writes a plain MIME message from stdin" {
     run "$mime_email" "${sender[@]}" "${recipient[@]}" --date "$mail_date" <<< "Hello"
 

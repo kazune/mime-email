@@ -12,7 +12,7 @@ Body text when the body operand is omitted or is `-`.
 
 ## Stdout
 
-The MIME message.
+The MIME message or the requested version line.
 
 ## Stderr
 
@@ -20,7 +20,7 @@ Validation and runtime diagnostics, including usage text for argument errors tha
 
 ## Exit
 
-- `0`: The message was written successfully.
+- `0`: The message or version line was written successfully.
 - `1`: An argument or input file failed validation.
 
 ## Function Summary

@@ -4,14 +4,19 @@
 ## See [the CLI contract](contract.md) for options and message formatting.
 ##
 ## @stdin Body text when the body operand is omitted or is `-`.
-## @stdout The MIME message.
+## @stdout The MIME message or the requested version line.
 ## @stderr Validation and runtime diagnostics, including usage text for argument errors that invoke usage.
-## @exit 0 The message was written successfully.
+## @exit 0 The message or version line was written successfully.
 ## @exit 1 An argument or input file failed validation.
-VERSION="Mon Dec 22 12:20:27 JST 2025"
+VERSION="0.2.0-dev"
 WRITER="Kazune Iga"
 set -euo pipefail
 trap 'echo "Error($LINENO)[$(basename "$0")]: ${PIPESTATUS[@]}" 1>&2' ERR
+
+if [[ "$#" -eq 1 && "$1" == --version ]]; then
+	printf 'mime-email %s\n' "$VERSION"
+	exit 0
+fi
 
 cmdname="$(basename "$0")"
 
@@ -22,6 +27,7 @@ cmdname="$(basename "$0")"
 usage() {
 	cat >&2 <<EOF
 Usage: $cmdname [OPTIONS] [<file>]
+       $cmdname --version
 Generate a MIME-formatted email message
 
 Required:
@@ -36,6 +42,7 @@ Options:
   --subject <text>     set subject
   --date <string>      set date (RFC 5322 / date -R)
   --attach <file>      attach file (repeatable; MIME type auto-detected)
+  --version            print the command version and exit (use alone)
 
 Body input:
   <file>               read body from file
@@ -52,9 +59,6 @@ Example:
 
 Example for msmtp:
   $cmdname [OPTIONS]... | msmtp -v -t
-
-Version:
-  $VERSION
 
 EOF
 	exit 1

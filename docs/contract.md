@@ -2,9 +2,18 @@
 
 ```text
 mime-email [OPTION]... [FILE]
+mime-email --version
 ```
 
 `mime-email` constructs one MIME message and writes it to standard output for use by another program or redirection to a file.
+
+## Version
+
+Run `mime-email --version` by itself to print the command version.
+It writes one line to standard output containing the literal `mime-email`, one ASCII space, and the version number, followed by LF.
+The version number has the form `MAJOR.MINOR.PATCH` for a release and `MAJOR.MINOR.PATCH-dev` during development.
+The command exits with status `0` without reading standard input or writing a diagnostic.
+With other arguments, the command uses ordinary message argument parsing and reports `--version` as an unknown option if it encounters it in option position.
 
 ## Arguments and validation
 
@@ -17,7 +26,7 @@ mime-email [OPTION]... [FILE]
 | `--attach FILE` | Adds an attachment. This option may be repeated, and attachments appear in argument order. |
 | `FILE` | Supplies the body from a file. An omitted operand or the operand `-` reads the body from standard input. |
 
-Each option takes its value as a separate argument.
+Each message generation option takes its value as a separate argument.
 The next argument is consumed as the value, even if it starts with a hyphen or is an explicit empty string.
 If there is no next argument, the command reports the option name on standard error, writes nothing to standard output, and exits with status `1`.
 
@@ -107,3 +116,46 @@ An I/O or utility failure during message generation exits with a nonzero status 
 The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.
 `iconv` with conversion support between UTF-8 and UTF-16BE validates encoded subjects and display names and non-ASCII attachment basenames.
 The optional `file` utility supplies attachment MIME types.
+
+## Sending with msmtp
+
+```sh
+echo "hello mime-email" \
+    | mime-email \
+         --from "me@example.com" \
+         --to "John Smith a@example.com" \
+         --to "b@example.com" \
+         --subject "test mail" \
+         --attach README.md \
+    | msmtp -v -t
+```
+
+If your SMTP gateway requires CRLF line endings, convert the message in the pipeline before passing it to `msmtp`.
+
+```sh
+mime-email ... | sed 's/\r*$/\r/' | msmtp -t
+```
+
+### Configuring msmtp on RHEL or Rocky Linux 9
+
+```sh
+sudo dnf install epel-release
+sudo dnf install msmtp
+touch ~/.msmtprc
+chmod 600 ~/.msmtprc
+```
+
+Configure `~/.msmtprc` with your SMTP account settings.
+
+```msmtprc
+account default
+host mail.example.com
+port 465
+auth on
+from me@example.com
+user me
+password YOUR_SMTP_PASSWORD
+tls on
+tls_starttls off
+tls_trust_file /etc/ssl/certs/ca-bundle.crt
+```
