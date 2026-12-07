@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added this changelog.
+
 ## v0.2.0
 
 - Added `mime-email --version` to print the command name and version.
