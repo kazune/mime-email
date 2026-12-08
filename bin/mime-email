@@ -9,7 +9,6 @@
 ## @exit 0 The message or version line was written successfully.
 ## @exit 1 An argument or input file failed validation.
 VERSION="0.2.0"
-WRITER="Kazune Iga"
 set -euo pipefail
 trap 'echo "Error($LINENO)[$(basename "$0")]: ${PIPESTATUS[@]}" 1>&2' ERR
 
@@ -64,7 +63,6 @@ EOF
 	exit 1
 }
 
-
 # ------------------------------
 # Initialize
 # ------------------------------
@@ -113,9 +111,9 @@ encode_str() {
 	local length="${#str}"
 	local end
 	local encoded
-	while (( offset < length )); do
+	while ((offset < length)); do
 		end=$((offset + 45))
-		if (( end > length )); then
+		if ((end > length)); then
 			end="$length"
 		fi
 		# Move the cut to the start of the next complete character.
@@ -176,110 +174,109 @@ encode_addr() {
 	fi
 }
 
-
 # ------------------------------
 # parse args
 # ------------------------------
 while [[ "$#" -gt 0 ]]; do
 	case "$1" in
-		--from|--to|--cc|--bcc|--subject|--date|--attach)
-			if [[ "$#" -lt 2 ]]; then
-				printf 'Error(%s)[%s]: %s requires a value.\n' "$LINENO" "$cmdname" "$1" >&2
-				exit 1
-			fi
-			if [[ ( "$1" == --date || "$1" == --attach ) && -z "$2" ]]; then
-				printf 'Error(%s)[%s]: %s requires a non-empty value.\n' "$LINENO" "$cmdname" "$1" >&2
-				exit 1
-			fi
-			;;
-	esac
-	case "$1" in
-		--from|--to|--cc|--bcc|--subject|--date)
-			if [[ "$2" == *[$'\r\n']* ]]; then
-				printf 'Error(%s)[%s]: %s value contains CR or LF.\n' "$LINENO" "$cmdname" "$1" >&2
-				exit 1
-			fi
-			;;
-	esac
-	case "$1" in
-		--from)
-			FROM="$(encode_addr "$2" "$1")" || exit 1
-			shift 2
-			;;
-		--to)
-			TO_LIST+=("$(encode_addr "$2" "$1")") || exit 1
-			shift 2
-			;;
-		--cc)
-			CC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
-			shift 2
-			;;
-		--bcc)
-			BCC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
-			shift 2
-			;;
-		--subject)
-			# The Subject prefix and its space take nine of the 256 bytes.
-			SUBJECT="$(encode_str "$2" "$1" 247)" || exit 1
-			SUBJECT_SET=1
-			shift 2
-			;;
-		--date)
-			DATE_STR="$2"
-			shift 2
-			;;
-		--attach)
-			ATTACH_FILES+=("$2")
-			shift 2
-			;;
-		--)
-			shift
-			if [[ "$#" -eq 0 ]]; then
-				break
-			elif [[ "$#" -eq 1 ]]; then
-				if [[ -z "$1" ]]; then
-					printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
-					exit 1
-				fi
-				if [[ -z "$BODY_FILE" ]]; then
-					BODY_FILE="$1"
-					shift
-					break
-				else
-					echo "Error($LINENO)[$cmdname]: body file already specified: $1" >&2
-					exit 1
-				fi
-			else
-				echo "Error($LINENO)[$cmdname]: too many arguments after --" >&2
-				exit 1
-			fi
-			;;
-		-)
-			if [[ -z "$BODY_FILE" ]]; then
-				BODY_FILE="-"
-				shift
-			else
-				printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
-				usage
-			fi
-			;;
-		'')
-			printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
+	--from | --to | --cc | --bcc | --subject | --date | --attach)
+		if [[ "$#" -lt 2 ]]; then
+			printf 'Error(%s)[%s]: %s requires a value.\n' "$LINENO" "$cmdname" "$1" >&2
 			exit 1
-			;;
-		*)
-			if [[ "$1" == -* ]]; then
-				printf 'Error(%s)[%s]: unknown option: %s\n' "$LINENO" "$cmdname" "$1" >&2
-				usage
+		fi
+		if [[ ("$1" == --date || "$1" == --attach) && -z "$2" ]]; then
+			printf 'Error(%s)[%s]: %s requires a non-empty value.\n' "$LINENO" "$cmdname" "$1" >&2
+			exit 1
+		fi
+		;;
+	esac
+	case "$1" in
+	--from | --to | --cc | --bcc | --subject | --date)
+		if [[ "$2" == *[$'\r\n']* ]]; then
+			printf 'Error(%s)[%s]: %s value contains CR or LF.\n' "$LINENO" "$cmdname" "$1" >&2
+			exit 1
+		fi
+		;;
+	esac
+	case "$1" in
+	--from)
+		FROM="$(encode_addr "$2" "$1")" || exit 1
+		shift 2
+		;;
+	--to)
+		TO_LIST+=("$(encode_addr "$2" "$1")") || exit 1
+		shift 2
+		;;
+	--cc)
+		CC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
+		shift 2
+		;;
+	--bcc)
+		BCC_LIST+=("$(encode_addr "$2" "$1")") || exit 1
+		shift 2
+		;;
+	--subject)
+		# The Subject prefix and its space take nine of the 256 bytes.
+		SUBJECT="$(encode_str "$2" "$1" 247)" || exit 1
+		SUBJECT_SET=1
+		shift 2
+		;;
+	--date)
+		DATE_STR="$2"
+		shift 2
+		;;
+	--attach)
+		ATTACH_FILES+=("$2")
+		shift 2
+		;;
+	--)
+		shift
+		if [[ "$#" -eq 0 ]]; then
+			break
+		elif [[ "$#" -eq 1 ]]; then
+			if [[ -z "$1" ]]; then
+				printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
+				exit 1
 			fi
 			if [[ -z "$BODY_FILE" ]]; then
 				BODY_FILE="$1"
 				shift
+				break
 			else
-				printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
-				usage
+				echo "Error($LINENO)[$cmdname]: body file already specified: $1" >&2
+				exit 1
 			fi
-			;;
+		else
+			echo "Error($LINENO)[$cmdname]: too many arguments after --" >&2
+			exit 1
+		fi
+		;;
+	-)
+		if [[ -z "$BODY_FILE" ]]; then
+			BODY_FILE="-"
+			shift
+		else
+			printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
+			usage
+		fi
+		;;
+	'')
+		printf 'Error(%s)[%s]: body file path must not be empty.\n' "$LINENO" "$cmdname" >&2
+		exit 1
+		;;
+	*)
+		if [[ "$1" == -* ]]; then
+			printf 'Error(%s)[%s]: unknown option: %s\n' "$LINENO" "$cmdname" "$1" >&2
+			usage
+		fi
+		if [[ -z "$BODY_FILE" ]]; then
+			BODY_FILE="$1"
+			shift
+		else
+			printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
+			usage
+		fi
+		;;
 	esac
 done
 
@@ -391,7 +388,7 @@ print_attachment_parameter() {
 	if [[ "$name" =~ $printable ]]; then
 		quoted="${name//\\/\\\\}"
 		quoted="${quoted//\"/\\\"}"
-		if (( ${#quoted} <= 56 )); then
+		if ((${#quoted} <= 56)); then
 			printf '    %s="%s"\n' "$parameter" "$quoted"
 			return
 		fi
@@ -403,14 +400,14 @@ print_attachment_parameter() {
 	for ((offset = 0; offset < ${#name}; offset++)); do
 		byte="${name:offset:1}"
 		case "$byte" in
-			[a-zA-Z0-9._-]) token="$byte" ;;
-			*)
-				printf -v octet '%d' "'$byte"
-				# Bash 3.2 can interpret bytes above 127 as negative.
-				printf -v token '%%%02X' "$((octet & 255))"
-				;;
+		[a-zA-Z0-9._-]) token="$byte" ;;
+		*)
+			printf -v octet '%d' "'$byte"
+			# Bash 3.2 can interpret bytes above 127 as negative.
+			printf -v token '%%%02X' "$((octet & 255))"
+			;;
 		esac
-		if (( ${#part} + ${#token} > 48 )); then
+		if ((${#part} + ${#token} > 48)); then
 			parts+=("$part")
 			part=''
 		fi
@@ -418,7 +415,7 @@ print_attachment_parameter() {
 	done
 	parts+=("$part")
 
-	if (( ${#parts[@]} == 1 )); then
+	if ((${#parts[@]} == 1)); then
 		printf "    %s*=UTF-8''%s\n" "$parameter" "${parts[0]}"
 		return
 	fi
@@ -459,24 +456,27 @@ format_address_header() {
 
 	printf '%s:\n' "$header"
 	local address line
-	while (( $# > 0 )); do
+	while (($# > 0)); do
 		address="    ${1#$'\n    '}"
 		shift
-		if (( $# > 0 )); then
+		if (($# > 0)); then
 			address+=,
 		fi
 		while IFS= read -r line; do
-			if (( ${#line} > 998 )); then
+			if ((${#line} > 998)); then
 				printf 'Error(%s)[%s]: %s header line exceeds 998 bytes.\n' "$LINENO" "$cmdname" "$option" >&2
 				return 1
 			fi
 			printf '%s\n' "$line"
-		done <<< "$address"
+		done <<<"$address"
 	done
 }
 
 DATE_HEADER="Date: $DATE_STR"
-if ! (LC_ALL=C; (( ${#DATE_HEADER} <= 998 ))); then
+if ! (
+	LC_ALL=C
+	((${#DATE_HEADER} <= 998))
+); then
 	printf 'Error(%s)[%s]: --date header line exceeds 998 bytes.\n' "$LINENO" "$cmdname" >&2
 	exit 1
 fi
@@ -557,11 +557,10 @@ else
 		printf 'Content-Disposition: attachment;\n'
 		print_attachment_parameter filename "$BASENAME"
 		echo
-		base64 < "$f" | tr -d '\r\n' | fold -w 76
+		base64 <"$f" | tr -d '\r\n' | fold -w 76
 		echo
 		echo
 	done
 
 	echo "--$BOUNDARY--"
 fi
-
