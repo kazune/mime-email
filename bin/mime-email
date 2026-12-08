@@ -4,11 +4,11 @@
 ## See [the CLI contract](contract.md) for options and message formatting.
 ##
 ## @stdin Body text when the body operand is omitted or is `-`.
-## @stdout The MIME message or the requested version line.
+## @stdout The MIME message, requested version line, or usage text.
 ## @stderr Validation and runtime diagnostics, including usage text for argument errors that invoke usage.
-## @exit 0 The message or version line was written successfully.
+## @exit 0 The message, version line, or usage text was written successfully.
 ## @exit 1 An argument or input file failed validation.
-VERSION="0.2.0"
+VERSION="0.3.0-dev"
 set -euo pipefail
 trap 'echo "Error($LINENO)[$(basename "$0")]: ${PIPESTATUS[@]}" 1>&2' ERR
 
@@ -19,14 +19,13 @@ fi
 
 cmdname="$(basename "$0")"
 
-## Print command usage and exit.
+## Print command usage.
 ##
-## @stderr Usage text for the command.
-## @exit 1 Argument parsing failed.
+## @stdout Usage text for the command.
 usage() {
-	cat >&2 <<EOF
+	cat <<EOF
 Usage: $cmdname [OPTIONS] [<file>]
-       $cmdname --version
+       $cmdname --help | --version
 Generate a MIME-formatted email message
 
 Required:
@@ -41,6 +40,7 @@ Options:
   --subject <text>     set subject
   --date <string>      set date (RFC 5322 / date -R)
   --attach <file>      attach file (repeatable; MIME type auto-detected)
+  --help               print usage and exit (use alone)
   --version            print the command version and exit (use alone)
 
 <addr> examples:
@@ -64,8 +64,12 @@ Example for msmtp:
   $cmdname [OPTIONS]... | msmtp -v -t
 
 EOF
-	exit 1
 }
+
+if [[ "$#" -eq 1 && "$1" == --help ]]; then
+	usage
+	exit 0
+fi
 
 # ------------------------------
 # Initialize
@@ -261,7 +265,8 @@ while [[ "$#" -gt 0 ]]; do
 			shift
 		else
 			printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
-			usage
+			usage >&2
+			exit 1
 		fi
 		;;
 	'')
@@ -271,14 +276,16 @@ while [[ "$#" -gt 0 ]]; do
 	*)
 		if [[ "$1" == -* ]]; then
 			printf 'Error(%s)[%s]: unknown option: %s\n' "$LINENO" "$cmdname" "$1" >&2
-			usage
+			usage >&2
+			exit 1
 		fi
 		if [[ -z "$BODY_FILE" ]]; then
 			BODY_FILE="$1"
 			shift
 		else
 			printf 'Error(%s)[%s]: body file already specified: %s\n' "$LINENO" "$cmdname" "$1" >&2
-			usage
+			usage >&2
+			exit 1
 		fi
 		;;
 	esac

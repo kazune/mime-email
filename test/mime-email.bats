@@ -205,16 +205,29 @@ Hello" ]
 	[[ "$output" == *'at least one destination (to/cc/bcc) is required.' ]]
 }
 
-@test "reports an unknown option and usage on stderr" {
-	exit_status=0
-	"$mime_email" "${sender[@]}" "${recipient[@]}" --unknown \
-		</dev/null >stdout.txt 2>stderr.txt || exit_status=$?
+@test "prints help on stdout without requiring message arguments" {
+	"$mime_email" --help </dev/null >stdout.txt 2>stderr.txt
 
-	[ "$exit_status" -eq 1 ]
-	[ ! -s stdout.txt ]
-	diagnostic="$(cat stderr.txt)"
-	[[ "$diagnostic" == *'unknown option: --unknown'* ]]
-	[[ "$diagnostic" == *'Usage: mime-email [OPTIONS] [<file>]'* ]]
+	[ ! -s stderr.txt ]
+	help="$(cat stdout.txt)"
+	[[ "$help" == 'Usage: mime-email [OPTIONS] [<file>]'* ]]
+	[[ "$help" == *'--help'* ]]
+	[[ "$help" == *'<addr> examples:'* ]]
+	[[ "$help" == *"--to 'Display Name user@example.com'"* ]]
+}
+
+@test "reports an unknown option and usage on stderr" {
+	for option in --unknown --help; do
+		exit_status=0
+		"$mime_email" "${sender[@]}" "${recipient[@]}" "$option" \
+			</dev/null >stdout.txt 2>stderr.txt || exit_status=$?
+
+		[ "$exit_status" -eq 1 ]
+		[ ! -s stdout.txt ]
+		diagnostic="$(cat stderr.txt)"
+		[[ "$diagnostic" == *"unknown option: $option"* ]]
+		[[ "$diagnostic" == *'Usage: mime-email [OPTIONS] [<file>]'* ]]
+	done
 }
 
 @test "reports a duplicate body operand and usage on stderr" {

@@ -1,11 +1,18 @@
-# mime-email CLI contract (0.2.0)
+# mime-email CLI contract (0.3.0-dev)
 
 ```text
 mime-email [OPTION]... [FILE]
+mime-email --help
 mime-email --version
 ```
 
 `mime-email` constructs one MIME message and writes it to standard output for use by another program or redirection to a file.
+
+## Help
+
+Run `mime-email --help` by itself to print usage to standard output.
+The command exits with status `0` without reading standard input or writing a diagnostic.
+With other arguments, the command uses ordinary message argument parsing and reports `--help` as an unknown option if it encounters it in option position.
 
 ## Version
 

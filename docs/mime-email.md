@@ -12,7 +12,7 @@ Body text when the body operand is omitted or is `-`.
 
 ## Stdout
 
-The MIME message or the requested version line.
+The MIME message, requested version line, or usage text.
 
 ## Stderr
 
@@ -20,14 +20,14 @@ Validation and runtime diagnostics, including usage text for argument errors tha
 
 ## Exit
 
-- `0`: The message or version line was written successfully.
+- `0`: The message, version line, or usage text was written successfully.
 - `1`: An argument or input file failed validation.
 
 ## Function Summary
 
 | Function | Summary |
 | --- | --- |
-| [`usage`](#shdox-function-1) | Print command usage and exit. |
+| [`usage`](#shdox-function-1) | Print command usage. |
 | [`valid_utf8`](#shdox-function-2) | Check that a value survives conversion through UTF-16BE byte for byte. |
 | [`encode_str`](#shdox-function-3) | Format a display name or subject for a mail header. |
 | [`encode_addr`](#shdox-function-4) | Format an address with an optional display name. |
@@ -44,15 +44,11 @@ Validation and runtime diagnostics, including usage text for argument errors tha
 
 ### `usage`
 
-Print command usage and exit.
+Print command usage.
 
-#### Stderr
+#### Stdout
 
 Usage text for the command.
-
-#### Exit
-
-- `1`: Argument parsing failed.
 
 <a id="shdox-function-2"></a>
 
