@@ -111,6 +111,20 @@ Diagnostic wording and source line numbers may vary.
 
 An I/O or utility failure during message generation exits with a nonzero status and may leave partial output on standard output.
 
+## Installation
+
+From the repository root, run `make check-deps` to check the runtime tools and `make install` to install the CLI.
+Installation uses the system `install` utility and places the executable in `/usr/local/bin/mime-email` by default.
+
+To install in your home directory, set `PREFIX` and make sure the resulting `bin` directory is on `PATH`.
+
+```sh
+make install PREFIX="$HOME/.local"
+mime-email --version
+```
+
+Set `DESTDIR` to a staging directory to prepend it to the installation path.
+
 ## Runtime
 
 The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.

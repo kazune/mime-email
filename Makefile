@@ -1,4 +1,6 @@
-.PHONY: test check lint fmt-check doc check-deps check-dev-deps
+.PHONY: test check lint fmt-check doc check-deps check-dev-deps install
+
+PREFIX ?= /usr/local
 
 runtime_tools := bash basename base64 cat date fold iconv tr
 development_tools := bats shellcheck shfmt shdox chmod cmp mkdir sed
@@ -38,3 +40,7 @@ check-deps:
 
 check-dev-deps:
 	$(call check_tools,$(runtime_tools) $(development_tools))
+
+install:
+	install -d "$(DESTDIR)$(PREFIX)/bin"
+	install -m 755 bin/mime-email "$(DESTDIR)$(PREFIX)/bin/mime-email"
