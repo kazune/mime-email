@@ -8,7 +8,7 @@
 ## @stderr Validation and runtime diagnostics, including usage text for argument errors that invoke usage.
 ## @exit 0 The message, version line, or usage text was written successfully.
 ## @exit 1 An argument or input file failed validation.
-VERSION="0.3.0-dev"
+VERSION="0.3.0"
 set -euo pipefail
 trap 'echo "Error($LINENO)[$(basename "$0")]: ${PIPESTATUS[@]}" 1>&2' ERR
 

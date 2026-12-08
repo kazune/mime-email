@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
 
 - Added this changelog.
+- Added `mime-email --help` to print usage successfully, including examples of bare addresses and addresses with display names.
+- Added `make install` with support for `PREFIX` and `DESTDIR`.
+- Added `make check-deps` and `make check-dev-deps` to report missing runtime and development tools.
+- Added `make lint` and `make fmt-check` for the CLI and Bats tests, and `make check` to run both checks and the test suite.
 
 ## v0.2.0
 
