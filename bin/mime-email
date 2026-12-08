@@ -43,6 +43,10 @@ Options:
   --attach <file>      attach file (repeatable; MIME type auto-detected)
   --version            print the command version and exit (use alone)
 
+<addr> examples:
+  --to user@example.com
+  --to 'Display Name user@example.com'
+
 Body input:
   <file>               read body from file
   -                    read body from stdin
