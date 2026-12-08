@@ -116,6 +116,8 @@ An I/O or utility failure during message generation exits with a nonzero status 
 The command runs under Bash and uses the system utilities `basename`, `base64`, `cat`, `date`, `fold`, and `tr`.
 `iconv` with conversion support between UTF-8 and UTF-16BE validates encoded subjects and display names and non-ASCII attachment basenames.
 The optional `file` utility supplies attachment MIME types.
+Run `make check-deps` from the repository root to check that the runtime tools are on `PATH`.
+The check reports missing tools on standard error and fails if a required tool is missing.
 
 ## Sending with msmtp
 

@@ -1,5 +1,10 @@
 # mime-email development guide
 
+## Dependencies
+
+Run `make check-dev-deps` from the repository root to check that the runtime, test, lint, formatting, and documentation tools are on `PATH`.
+The check reports missing tools on standard error and fails if a required tool is missing.
+
 ## Tests and source documentation
 
 Run `make test` with Bats on `PATH` to run the CLI tests.
